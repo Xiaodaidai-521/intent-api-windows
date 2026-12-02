@@ -1,0 +1,5 @@
+续跑同一任务，用户刚下新令（覆盖此前一切关于模型的旧说法）：真模型验证统一改用 astra。先重读已改定的 briefs/INTENT-ROUND3-BRIEF.md 第 3 条验证要求，然后执行：
+1. 此前用任何 sol 模型（gpt-5.6-sol / gpt-6.1-sol）跑出的真模型轨迹与探测结果一律作废，不计入验收；validate_round3_real 等驱动里的模型参数全部改为 gpt-6-astra（走网关旧 key 路由），本轮此后禁止再调用任何 sol 模型。
+2. 用 astra 重跑真模型轨迹：TCP、WPA2 各至少一条完整完成轨迹，含本轮新机制的实际体现（证据分级措辞、守护拦截、解释层字段等），证据落 .state 并在报告中标注模型为 gpt-6-astra、旧 sol 结果作废。
+3. 其余未完成的收尾（UI 真验收剩余子集、报告补完）按原简报继续；已完成的专项与回归不要重跑（除非被本次改动影响）。
+最后补完 briefs/INTENT-ROUND3-REPORT.md 并写下完成标记「意图网络第三轮改造完成」。只改 ~/workspace/intent-api-windows/ 内文件，工具签名兼容，不做 git。

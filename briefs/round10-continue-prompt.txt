@@ -1,0 +1,5 @@
+继续第十轮「失败分类回归集」。你上一程在 09:16 撞 AgentRouter 上游 500（unexpected EOF）断了，不是你的问题。
+
+当前进度（先核对再续，不要重做已完成的）：.state/ 下已有 round10-source-r1-r5.json、round10-source-r6-r9.json（子智能体搜集的失败出处）和 validate_round10_failreg.py（09:16 已写）。先检查这三份产出的完整性与案例集落点，再按简报 briefs/INTENT-R10-FAILREG-BRIEF.md 把剩余工作做完：分类归档定稿、回放跑通、兼容四组、密钥扫描、llm_config 哈希比对，最后写报告 briefs/INTENT-R10-FAILREG-REPORT.md，最后一行整行写完成标记「失败分类回归集完成」。
+
+口径不变：只用 AG 旧 key gpt-6.1-sol，撞错等待重试不换模型换 key；_checkpoint 竞争只收录不修；案例必须有真实出处。拿不准的口径在报告里写清并继续，不要停下等答复。

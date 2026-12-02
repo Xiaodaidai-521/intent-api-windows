@@ -1,0 +1,17 @@
+{
+  "brief": "briefs/INTENT-ALGO1-BRIEF.md",
+  "effort": "max",
+  "marker": "落盘增量化完成",
+  "model": "gpt-6.1-sol",
+  "module": "算法优化第 1 条：落盘增量化（ALGO-RESEARCH 清单第 1 条 / H1）",
+  "opening_backup": "~/workspace/intent-api-backup-20261126-algo1pre（与开工树 server.py、llm_config.json SHA 一致，2026-11-26 07:5x 主 agent 亲核）",
+  "report": "briefs/INTENT-ALGO1-REPORT.md",
+  "round": "algo1",
+  "route": "AgentRouter 旧 key（经本机网关 127.0.0.1:8317）",
+  "sid": "9811a500-5eac-4442-b488-73af5d058b33",
+  "started": "2026-11-26 07:57 CST",
+  "status": "verified",
+  "vendor_note": "2026-11-26 07:51 用户令开工并搞清厂商。定版沿用 R7-R11 的 AgentRouter 旧 key gpt-6.1-sol。开工前亲验：AG 直连 /v1/responses 200（key 有效、上游在）；经网关 Claude Code 实际走的 /v1/messages 双探针 200（4.1s/12.7s）；经网关 /v1/chat/completions 对 AG sol 502/503（网关日志见上游 no_capacity），该路径执行方不用、不影响开工。网关曾重启一次（pid 1069→19458），配置未动，福利站通道复探 200。",
+  "verified_at": "2026-11-26 18:31 CST",
+  "verified_by": "main agent personal verification"
+}

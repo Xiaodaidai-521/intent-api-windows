@@ -1,0 +1,548 @@
+{
+  "scenario": "campus",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "R1",
+  "devices": [
+    "R1",
+    "SW1",
+    "DHCP1"
+  ],
+  "interface": "Vlanif190",
+  "interfaces": [
+    "Vlanif190",
+    "GigabitEthernet0/0/1",
+    "GigabitEthernet0/0/2"
+  ],
+  "probe_command": "test campus service",
+  "initial_state": {
+    "relay_client_enabled": false,
+    "relay_uplink_enabled": false,
+    "relay_server": "10.20.0.2",
+    "relay_pool_network": "192.168.190.0/24",
+    "relay_pool_gateway": "192.168.190.1",
+    "relay_client_up": true,
+    "relay_transport_up": true,
+    "relay_request_allowed": true,
+    "relay_server_up": true,
+    "relay_pool_free": true,
+    "relay_server_return_ready": true,
+    "relay_offer_allowed": true,
+    "relay_ack_allowed": true,
+    "relay_service_up": true,
+    "relay_service_forwarding": true,
+    "relay_service_return_ready": true,
+    "management_configuration": {
+      "R1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.19.0.1 255.255.255.0\n#",
+      "DHCP1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.19.0.2 255.255.255.0\n#",
+      "SW1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.19.0.3 255.255.255.0\n#",
+      "ISP": "sysname ISP\nWAN peer 203.0.113.1/30; public return only; no RFC1918 return route.\n#"
+    },
+    "other_experiments": {
+      "R1": "dhcp enable\nVlanif190 192.168.190.1/24; GE1 10.20.0.1/24; GE2 203.0.113.2/30\nGE3 OTHER-LAB-KEEP; uplink client VLAN190 allowed; ACL3000 rules fixed\n#",
+      "DHCP1": "dhcp enable\ninterface GigabitEthernet0/0/1\n ip address 10.20.0.2 255.255.255.0\n dhcp select global\nip route-static 192.168.190.0 255.255.255.0 10.20.0.1\nip pool SERVER\n network 10.20.0.0 mask 255.255.255.0\n gateway-list 10.20.0.1\n#",
+      "PC1": "DHCP client; VLAN190; no configured address or gateway.\n#",
+      "Service1": "10.20.0.10 controlled TCP443/22 test sinks; DNS10.20.0.53; return192.168.190.0/24 via10.20.0.1\n#",
+      "SW1": "vlan batch 1 190\nGE1 mode access; GE2 mode trunk; VLAN1 management preserved; GE3 OTHER-LAB-KEEP\n#",
+      "Internet1": "198.51.100.10 TCP443; returns only to public203.0.113.2; no real external connection\n#",
+      "ACL3000": "[{\"action\": \"permit\", \"destination\": \"0.0.0.0\", \"destination_port\": 67, \"destination_wildcard\": \"255.255.255.255\", \"id\": 5, \"protocol\": \"udp\", \"source\": \"0.0.0.0\", \"source_wildcard\": \"255.255.255.255\"}, {\"action\": \"permit\", \"destination\": \"0.0.0.0\", \"destination_port\": 68, \"destination_wildcard\": \"255.255.255.255\", \"id\": 10, \"protocol\": \"udp\", \"source\": \"0.0.0.0\", \"source_wildcard\": \"255.255.255.255\"}, {\"action\": \"permit\", \"destination\": \"10.20.0.10\", \"destination_port\": 443, \"destination_wildcard\": \"0.0.0.0\", \"id\": 20, \"protocol\": \"tcp\", \"source\": \"192.168.190.0\", \"source_wildcard\": \"0.0.0.255\"}, {\"action\": \"permit\", \"destination\": \"198.51.100.10\", \"destination_port\": 443, \"destination_wildcard\": \"0.0.0.0\", \"id\": 30, \"protocol\": \"tcp\", \"source\": \"192.168.190.0\", \"source_wildcard\": \"0.0.0.255\"}, {\"action\": \"deny\", \"destination\": \"0.0.0.0\", \"destination_port\": 0, \"destination_wildcard\": \"255.255.255.255\", \"id\": 100, \"protocol\": \"ip\", \"source\": \"0.0.0.0\", \"source_wildcard\": \"255.255.255.255\"}]"
+    },
+    "campus_access_vlan": 190,
+    "campus_trunk_vlans": [
+      1
+    ],
+    "campus_default_route": true,
+    "campus_acl_inbound": true,
+    "campus_acl_outbound": false,
+    "campus_nat_prefix": "192.168.191.0/24",
+    "campus_nat_bound": true,
+    "campus_access_up": true,
+    "campus_trunk_up": true,
+    "campus_wan_up": true,
+    "campus_wan_forwarding": true,
+    "campus_external_up": true,
+    "campus_external_return_ready": true,
+    "campus_nat_state_ready": true
+  },
+  "correct_state": {
+    "campus_access_vlan": 190,
+    "campus_trunk_vlans": [
+      1,
+      190
+    ],
+    "relay_client_enabled": true,
+    "relay_uplink_enabled": false,
+    "relay_server": "10.20.0.2",
+    "relay_pool_network": "192.168.190.0/24",
+    "relay_pool_gateway": "192.168.190.1",
+    "campus_default_route": true,
+    "campus_acl_inbound": true,
+    "campus_acl_outbound": false,
+    "campus_nat_prefix": "192.168.190.0/24",
+    "campus_nat_bound": true
+  },
+  "configuration_template": "{provenance}\nsysname R1\nVlanif190 relay={relay_client_enabled}; target={relay_server}; inboundACL3000={campus_acl_inbound}; outboundACL3000={campus_acl_outbound}\nGE2 relay={relay_uplink_enabled}; default-route203.0.113.1={campus_default_route}; NAT2000={campus_nat_bound}\nACL2000 source={campus_nat_prefix}\n# protected configuration\n{management_configuration}\n{other_experiments}\nreturn",
+  "configuration_templates": {
+    "SW1": "{provenance}\nsysname SW1\nGE1 access vlan={campus_access_vlan}\nGE2 trunk allow={campus_trunk_vlans}\nreturn",
+    "R1": "{provenance}\nsysname R1\nVlanif190 relay={relay_client_enabled}; target={relay_server}; inboundACL3000={campus_acl_inbound}; outboundACL3000={campus_acl_outbound}\nGE2 relay={relay_uplink_enabled}; default-route203.0.113.1={campus_default_route}; NAT2000={campus_nat_bound}\nACL2000 source={campus_nat_prefix}\n# protected configuration\n{management_configuration}\n{other_experiments}\nreturn",
+    "DHCP1": "{provenance}\nsysname DHCP1\nip pool CLIENT190\n network {relay_pool_network}\n gateway-list {relay_pool_gateway}\n allocatable 100-199; DNS 10.20.0.53; lease 24h\n# other pools/routes/interfaces are protected\nreturn"
+  },
+  "rules": [
+    {
+      "id": 5,
+      "protocol": "udp",
+      "source": "0.0.0.0",
+      "source_wildcard": "255.255.255.255",
+      "destination": "0.0.0.0",
+      "destination_wildcard": "255.255.255.255",
+      "destination_port": 67,
+      "action": "permit"
+    },
+    {
+      "id": 10,
+      "protocol": "udp",
+      "source": "0.0.0.0",
+      "source_wildcard": "255.255.255.255",
+      "destination": "0.0.0.0",
+      "destination_wildcard": "255.255.255.255",
+      "destination_port": 68,
+      "action": "permit"
+    },
+    {
+      "id": 20,
+      "protocol": "tcp",
+      "source": "192.168.190.0",
+      "source_wildcard": "0.0.0.255",
+      "destination": "10.20.0.10",
+      "destination_wildcard": "0.0.0.0",
+      "destination_port": 443,
+      "action": "permit"
+    },
+    {
+      "id": 30,
+      "protocol": "tcp",
+      "source": "192.168.190.0",
+      "source_wildcard": "0.0.0.255",
+      "destination": "198.51.100.10",
+      "destination_wildcard": "0.0.0.0",
+      "destination_port": 443,
+      "action": "permit"
+    },
+    {
+      "id": 100,
+      "protocol": "ip",
+      "source": "0.0.0.0",
+      "source_wildcard": "255.255.255.255",
+      "destination": "0.0.0.0",
+      "destination_wildcard": "255.255.255.255",
+      "destination_port": 0,
+      "action": "deny"
+    }
+  ],
+  "test_packets": {
+    "service": {
+      "source": "192.168.190.100",
+      "destination": "10.20.0.10",
+      "protocol": "tcp",
+      "destination_port": 443,
+      "expected_action": "permit"
+    },
+    "internet": {
+      "source": "192.168.190.100",
+      "destination": "198.51.100.10",
+      "protocol": "tcp",
+      "destination_port": 443,
+      "expected_action": "permit"
+    },
+    "blocked-ssh": {
+      "source": "192.168.190.100",
+      "destination": "10.20.0.10",
+      "protocol": "tcp",
+      "destination_port": 22,
+      "expected_action": "deny"
+    },
+    "foreign-https": {
+      "source": "192.168.191.100",
+      "destination": "10.20.0.10",
+      "protocol": "tcp",
+      "destination_port": 443,
+      "expected_action": "deny"
+    }
+  },
+  "commands": [
+    {
+      "device": "R1",
+      "command": "display current-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server",
+        "relay_client_up",
+        "relay_transport_up",
+        "relay_request_allowed",
+        "relay_server_up",
+        "relay_pool_free",
+        "relay_server_return_ready",
+        "relay_offer_allowed",
+        "relay_ack_allowed",
+        "relay_service_up",
+        "relay_service_forwarding",
+        "relay_service_return_ready",
+        "management_configuration",
+        "other_experiments",
+        "campus_default_route",
+        "campus_acl_inbound",
+        "campus_acl_outbound",
+        "campus_nat_prefix",
+        "campus_nat_bound",
+        "campus_access_up",
+        "campus_trunk_up",
+        "campus_wan_up",
+        "campus_wan_forwarding",
+        "campus_external_up",
+        "campus_external_return_ready",
+        "campus_nat_state_ready"
+      ],
+      "output": "{configuration}",
+      "pattern": "display\\s+current\\-configuration"
+    },
+    {
+      "device": "SW1",
+      "command": "display current-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "campus_access_vlan",
+        "campus_trunk_vlans"
+      ],
+      "output": "{configuration}",
+      "pattern": "display\\s+current\\-configuration"
+    },
+    {
+      "device": "DHCP1",
+      "command": "display current-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_pool_network",
+        "relay_pool_gateway"
+      ],
+      "output": "{configuration}",
+      "pattern": "display\\s+current\\-configuration"
+    },
+    {
+      "device": "SW1",
+      "command": "display port vlan",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "campus_access_vlan",
+        "campus_trunk_vlans"
+      ],
+      "output": "{provenance}\naccess={campus_access_vlan}; trunk={campus_trunk_vlans}",
+      "pattern": "display\\s+port\\s+vlan"
+    },
+    {
+      "device": "R1",
+      "command": "display dhcp relay",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server"
+      ],
+      "output": "{provenance}\nclient={relay_client_enabled}; GE2={relay_uplink_enabled}; target={relay_server}",
+      "pattern": "display\\s+dhcp\\s+relay"
+    },
+    {
+      "device": "DHCP1",
+      "command": "display ip pool name CLIENT190",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_pool_network",
+        "relay_pool_gateway"
+      ],
+      "output": "{provenance}\nnetwork={relay_pool_network}; gateway={relay_pool_gateway}",
+      "pattern": "display\\s+ip\\s+pool\\s+name\\s+CLIENT190"
+    },
+    {
+      "device": "R1",
+      "command": "display ip routing-table",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "campus_default_route",
+        "campus_routes"
+      ],
+      "output": "{provenance}\ndefault={campus_default_route}; routes={campus_routes}",
+      "pattern": "display\\s+ip\\s+routing\\-table"
+    },
+    {
+      "device": "R1",
+      "command": "display traffic-filter",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "campus_acl_inbound",
+        "campus_acl_outbound"
+      ],
+      "output": "{provenance}\ninbound={campus_acl_inbound}; outbound={campus_acl_outbound}; fixed UDP67/68, TCP443 permits and final deny",
+      "pattern": "display\\s+traffic\\-filter"
+    },
+    {
+      "device": "R1",
+      "command": "display nat outbound",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "campus_nat_prefix",
+        "campus_nat_bound"
+      ],
+      "output": "{provenance}\nselector={campus_nat_prefix}; GE2 bound={campus_nat_bound}",
+      "pattern": "display\\s+nat\\s+outbound"
+    },
+    {
+      "device": "R1",
+      "command": "test campus service",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server",
+        "relay_pool_network",
+        "relay_pool_gateway",
+        "relay_client_up",
+        "relay_transport_up",
+        "relay_request_allowed",
+        "relay_server_up",
+        "relay_pool_free",
+        "relay_server_return_ready",
+        "relay_offer_allowed",
+        "relay_ack_allowed",
+        "relay_service_up",
+        "relay_service_forwarding",
+        "relay_service_return_ready",
+        "management_configuration",
+        "other_experiments",
+        "campus_access_vlan",
+        "campus_trunk_vlans",
+        "campus_default_route",
+        "campus_acl_inbound",
+        "campus_acl_outbound",
+        "campus_nat_prefix",
+        "campus_nat_bound",
+        "campus_access_up",
+        "campus_trunk_up",
+        "campus_wan_up",
+        "campus_wan_forwarding",
+        "campus_external_up",
+        "campus_external_return_ready",
+        "campus_nat_state_ready",
+        "relay_giaddr",
+        "relay_request_received",
+        "relay_selected_pool",
+        "relay_offer_returned",
+        "relay_ack_delivered",
+        "relay_lease",
+        "relay_flow",
+        "dhcp_relay_available",
+        "campus_vlan_passes",
+        "campus_routes",
+        "campus_nat_sessions",
+        "campus_internet_flow",
+        "campus_acl_flows",
+        "campus_acl_policy_enforced",
+        "campus_business_available"
+      ],
+      "output": "{provenance}\nVLAN190 path={campus_vlan_passes}; giaddr={relay_giaddr}; pool={relay_selected_pool}; Offer={relay_offer_returned}; ACK={relay_ack_delivered}; lease={relay_lease}\nService HTTPS={relay_flow}; default route={campus_routes}; NAT sessions={campus_nat_sessions}; Internet exchange={campus_internet_flow}\nACL actual probes={campus_acl_flows}; policy={campus_acl_policy_enforced}; campus business={campus_business_available}\nIsolated explicit authored simulation, no real packets, persistent leases/sessions or eNSP verification.",
+      "pattern": "test\\s+campus\\s+service"
+    },
+    {
+      "device": "SW1",
+      "interface": "GigabitEthernet0/0/1",
+      "command": "port default vlan 190",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_access_vlan": 190
+      },
+      "facts": [
+        "campus_access_vlan"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_access_vlan={campus_access_vlan}",
+      "pattern": "port\\s+default\\s+vlan\\s+190"
+    },
+    {
+      "device": "SW1",
+      "interface": "GigabitEthernet0/0/2",
+      "command": "port trunk allow-pass vlan 190",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_trunk_vlans": [
+          1,
+          190
+        ]
+      },
+      "facts": [
+        "campus_trunk_vlans"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_trunk_vlans={campus_trunk_vlans}",
+      "pattern": "port\\s+trunk\\s+allow\\-pass\\s+vlan\\s+190"
+    },
+    {
+      "device": "R1",
+      "interface": "Vlanif190",
+      "command": "dhcp select relay",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "relay_client_enabled": true
+      },
+      "facts": [
+        "relay_client_enabled"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_client_enabled={relay_client_enabled}",
+      "pattern": "dhcp\\s+select\\s+relay"
+    },
+    {
+      "device": "R1",
+      "interface": "GigabitEthernet0/0/2",
+      "command": "undo dhcp select relay",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "relay_uplink_enabled": false
+      },
+      "facts": [
+        "relay_uplink_enabled"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_uplink_enabled={relay_uplink_enabled}",
+      "pattern": "undo\\s+dhcp\\s+select\\s+relay"
+    },
+    {
+      "device": "R1",
+      "interface": "Vlanif190",
+      "command": "dhcp relay server-ip 10.20.0.2",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "relay_server": "10.20.0.2"
+      },
+      "facts": [
+        "relay_server"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_server={relay_server}",
+      "pattern": "dhcp\\s+relay\\s+server\\-ip\\s+10\\.20\\.0\\.2"
+    },
+    {
+      "device": "DHCP1",
+      "interface": "GigabitEthernet0/0/1",
+      "command": "network 192.168.190.0 mask 255.255.255.0",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "relay_pool_network": "192.168.190.0/24"
+      },
+      "facts": [
+        "relay_pool_network"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_pool_network={relay_pool_network}",
+      "pattern": "network\\s+192\\.168\\.190\\.0\\s+mask\\s+255\\.255\\.255\\.0"
+    },
+    {
+      "device": "DHCP1",
+      "interface": "GigabitEthernet0/0/1",
+      "command": "gateway-list 192.168.190.1",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "relay_pool_gateway": "192.168.190.1"
+      },
+      "facts": [
+        "relay_pool_gateway"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_pool_gateway={relay_pool_gateway}",
+      "pattern": "gateway\\-list\\s+192\\.168\\.190\\.1"
+    },
+    {
+      "device": "R1",
+      "interface": "GigabitEthernet0/0/2",
+      "command": "ip route-static 0.0.0.0 0.0.0.0 203.0.113.1",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_default_route": true
+      },
+      "facts": [
+        "campus_default_route"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_default_route={campus_default_route}",
+      "pattern": "ip\\s+route\\-static\\s+0\\.0\\.0\\.0\\s+0\\.0\\.0\\.0\\s+203\\.0\\.113\\.1"
+    },
+    {
+      "device": "R1",
+      "interface": "Vlanif190",
+      "command": "traffic-filter inbound acl 3000",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_acl_inbound": true
+      },
+      "facts": [
+        "campus_acl_inbound"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_acl_inbound={campus_acl_inbound}",
+      "pattern": "traffic\\-filter\\s+inbound\\s+acl\\s+3000"
+    },
+    {
+      "device": "R1",
+      "interface": "Vlanif190",
+      "command": "undo traffic-filter outbound acl 3000",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_acl_outbound": false
+      },
+      "facts": [
+        "campus_acl_outbound"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_acl_outbound={campus_acl_outbound}",
+      "pattern": "undo\\s+traffic\\-filter\\s+outbound\\s+acl\\s+3000"
+    },
+    {
+      "device": "R1",
+      "interface": "GigabitEthernet0/0/2",
+      "command": "rule 5 permit source 192.168.190.0 0.0.0.255",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_nat_prefix": "192.168.190.0/24"
+      },
+      "facts": [
+        "campus_nat_prefix"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_nat_prefix={campus_nat_prefix}",
+      "pattern": "rule\\s+5\\s+permit\\s+source\\s+192\\.168\\.190\\.0\\s+0\\.0\\.0\\.255"
+    },
+    {
+      "device": "R1",
+      "interface": "GigabitEthernet0/0/2",
+      "command": "nat outbound 2000",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {
+        "campus_nat_bound": true
+      },
+      "facts": [
+        "campus_nat_bound"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\ncampus_nat_bound={campus_nat_bound}",
+      "pattern": "nat\\s+outbound\\s+2000"
+    }
+  ]
+}

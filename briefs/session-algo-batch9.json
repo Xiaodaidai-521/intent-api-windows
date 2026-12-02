@@ -1,0 +1,13 @@
+{
+  "batch": 9,
+  "brief": "briefs/INTENT-ALGO-BATCH9-BRIEF.md",
+  "completion_marker": "算法第九批全部完成",
+  "model": "gpt-6.2-astra",
+  "note": "算法第 3 条（命令描述索引化）重试批（单条 B91）：前两次未过——链条第一批候选等价 1527/1527 但顺序中位 +25% 回滚；第二批诊断 describe 仅占 profile 0.17%、根因未归到 describe 而跳过。其后 B41/B51/B61 已改变树的成本结构。本批口径：先在当前树重新普查 describe 占比与调用次数，再实现索引候选（批内基线 batch91pre），过等价门（逐字节全等＋同调用实算次数）与计时门（交错计时中位不升，沿 B61 方法）；交错计时仍回落则回滚、产品零改动、定性交付（沿 B61 先例）。根因落冻结五函数或 TOOL_DEFS 的停下只交报告。验收：一键入口退出 0＋全回归 1136/1136＋兼容/R8/R10/冒烟 17/17 全套。",
+  "pre_backup": "~/workspace/intent-api-backup-20261128-batch9pre/",
+  "report": "briefs/INTENT-ALGO-BATCH9-REPORT.md",
+  "sid": "933d1c89-202c-4ac3-82c3-062c3b06d52a",
+  "started": "2026-11-28 10:2x CST",
+  "status": "batch-done",
+  "user_ruling": "2026-11-28 10:18 用户点选第八批亲验汇报的下一批范围三选项之「第 3 条再试一次」（widget-a9c59806-0d06-4c1f-be12-537b1be988cd）。"
+}

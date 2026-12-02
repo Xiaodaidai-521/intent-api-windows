@@ -1,0 +1,1 @@
+用户刚下令：执行模型直接换成 AgentRouter 旧 key 的 gpt-6.2-astra（经本机网关），本会话已按此重启续跑。继续执行 briefs/INTENT-ALGO2-BRIEF.md 的全部任务，不要重头再来：先看你已经量好的基线与已改的代码，从断点接着做。简报里「模型只用 gpt-6.2-sol」一句按用户新令改为 gpt-6.2-astra，其余口径（不许自行再换模型/换 key、llm_config 不动、PERSIST_LOCK 与第 1 条不回退、R10 不改、测试用 .venv、收官报告 INTENT-ALGO2-REPORT.md 末行标记「派生值缓存完成」）全部不变。报告里注明本轮中途按用户令由 sol 换 astra。

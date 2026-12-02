@@ -1,0 +1,1 @@
+继续执行意图网络智能体第十三批（B131 B121 之后再普查）。先读 briefs/INTENT-ALGO-BATCH13-BRIEF.md 与已落盘的 briefs/INTENT-ALGO-B131-REPORT.md（若有）确认进度，从断点续做，不要重跑已完成的普查与验证。本批先普查、后决定是否立候选；冻结与硬不变、R8 解冻例外常设化（兼容 summary 仅作冒烟启动凭据，不再为此停下等裁决）均按简报。总览 briefs/INTENT-ALGO-BATCH13-REPORT.md 末行写「算法第十三批全部完成」才算完。

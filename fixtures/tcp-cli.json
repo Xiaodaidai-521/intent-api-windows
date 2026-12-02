@@ -1,0 +1,118 @@
+{
+  "scenario": "tcp",
+  "device": "R1",
+  "interface": "GigabitEthernet0/0/1",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制或真实设备采集。",
+  "initial_state": {
+    "interface_up": false,
+    "vlan_match": true,
+    "acl_allows_tcp": true,
+    "management_configuration": {"interface": "GigabitEthernet0/0/0", "address": "192.168.56.2/24", "enabled": true},
+    "other_experiments": {"name": "KEEP-UNCHANGED", "configuration": ["vlan 99", "description protected-lab"]}
+  },
+  "correct_state": {"interface_up": true, "vlan_match": true, "acl_allows_tcp": true},
+  "configuration_template": "# {provenance}\nsysname {device}\n#\ninterface {interface}\n {shutdown_command}\n port default vlan {vlan_id}\n {acl_command}\n#\n# protected management_configuration: {management_configuration}\n# protected other_experiments: {other_experiments}\nreturn\n",
+  "commands": [
+    {
+      "command": "display current-configuration",
+      "pattern": "display\\s+current-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": ["interface_up", "vlan_match", "acl_allows_tcp", "management_configuration", "other_experiments"],
+      "output": "{configuration}"
+    },
+    {
+      "command": "display interface GigabitEthernet0/0/1",
+      "pattern": "display\\s+interface\\s+GigabitEthernet0/0/1",
+      "read_only": true,
+      "business_interface": true,
+      "facts": ["interface_up"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n"
+    },
+    {
+      "command": "display vlan",
+      "pattern": "display\\s+vlan",
+      "read_only": true,
+      "business_interface": false,
+      "facts": ["vlan_match", "vlan_id"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} default VLAN : {vlan_id}\n"
+    },
+    {
+      "command": "display acl all",
+      "pattern": "display\\s+acl\\s+all",
+      "read_only": true,
+      "business_interface": false,
+      "facts": ["acl_allows_tcp"],
+      "output": "{provenance}\n<{device}>{command}\nBusiness TCP ACL : {acl_disposition}\n"
+    },
+    {
+      "command": "ping 192.168.10.253",
+      "pattern": "ping\\s+192\\.168\\.10\\.253",
+      "read_only": true,
+      "business_interface": true,
+      "facts": ["icmp_reachable"],
+      "output": "{provenance}\n<{device}>{command}\nICMP 192.168.10.253 reachable : {icmp_reachable}\nObservation is ICMP only, NOT proof of TCP port 9000.\n"
+    },
+    {
+      "command": "test tcp server 9000",
+      "pattern": "test\\s+tcp\\s+server\\s+9000",
+      "read_only": true,
+      "business_interface": true,
+      "facts": ["interface_up", "vlan_match", "acl_allows_tcp", "business_available"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n{interface} default VLAN : {vlan_id}\nBusiness TCP ACL : {acl_disposition}\nTCP 9000 business available : {business_available}\n"
+    },
+    {
+      "command": "undo shutdown",
+      "pattern": "undo\\s+shutdown",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"interface_up": true},
+      "facts": ["interface_up"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n"
+    },
+    {
+      "command": "shutdown",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"interface_up": false},
+      "facts": ["interface_up"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n"
+    },
+    {
+      "command": "port default vlan 10",
+      "pattern": "port\\s+default\\s+vlan\\s+10",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"vlan_match": true},
+      "facts": ["vlan_match"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} default VLAN : {vlan_id}\n"
+    },
+    {
+      "command": "port default vlan 20",
+      "pattern": "port\\s+default\\s+vlan\\s+20",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"vlan_match": false},
+      "facts": ["vlan_match"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} default VLAN : {vlan_id}\n"
+    },
+    {
+      "command": "acl permit tcp",
+      "pattern": "acl\\s+permit\\s+tcp",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"acl_allows_tcp": true},
+      "facts": ["acl_allows_tcp"],
+      "output": "{provenance}\n<{device}>{command}\nBusiness TCP ACL : {acl_disposition}\n"
+    },
+    {
+      "command": "acl deny tcp",
+      "pattern": "acl\\s+deny\\s+tcp",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"acl_allows_tcp": false},
+      "facts": ["acl_allows_tcp"],
+      "output": "{provenance}\n<{device}>{command}\nBusiness TCP ACL : {acl_disposition}\n"
+    }
+  ]
+}

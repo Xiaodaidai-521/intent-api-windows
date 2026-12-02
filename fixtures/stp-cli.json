@@ -1,0 +1,37 @@
+{
+  "scenario": "stp",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "SW3",
+  "interface": "GigabitEthernet0/0/1",
+  "interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+  "probe_command": "test stp failover",
+  "initial_state": {
+    "stp_mode": "rstp", "stp_priority": 0, "stp_direct_cost": 60000, "stp_backup_enabled": false,
+    "stp_peer_priorities": {"SW1": 4096, "SW2": 8192}, "stp_peer_modes": {"SW1": "rstp", "SW2": "rstp"},
+    "stp_direct_link_up": true, "stp_direct_forwarding_allows": true, "stp_backup_forwarding_allows": true,
+    "management_configuration": {
+      "SW1": "sysname SW1\nstp mode rstp\nstp priority 4096\nvlan 60\ninterface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.1 255.255.255.0\ninterface GigabitEthernet0/0/1\n port link-type trunk\n port trunk allow-pass vlan 60\n stp cost 20000\ninterface GigabitEthernet0/0/2\n port link-type trunk\n port trunk allow-pass vlan 60\n stp cost 20000\ninterface GigabitEthernet0/0/3\n port link-type access\n port default vlan 60\n#",
+      "SW2": "sysname SW2\nstp mode rstp\nstp priority 8192\nvlan 60\ninterface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.2 255.255.255.0\ninterface GigabitEthernet0/0/1\n port link-type trunk\n port trunk allow-pass vlan 60\n stp cost 20000\ninterface GigabitEthernet0/0/2\n port link-type trunk\n port trunk allow-pass vlan 60\n stp cost 20000\n#",
+      "SW3": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.3 255.255.255.0\n#\ninterface Management0/0/0\n shutdown\n#"
+    },
+    "other_experiments": {
+      "SW3": "vlan 60\ninterface GigabitEthernet0/0/1\n port link-type trunk\n port trunk allow-pass vlan 60\ninterface GigabitEthernet0/0/2\n port link-type trunk\n port trunk allow-pass vlan 60\ninterface GigabitEthernet0/0/3\n description CLIENT-VLAN-KEEP\n port link-type access\n port default vlan 60\ninterface GigabitEthernet0/0/4\n description OTHER-LAB-KEEP\n port link-type access\n port default vlan 99\n#",
+      "terminals": "Client=SW3-GE3 VLAN60; Server=SW1-GE3 VLAN60; no host network changes\n#"
+    }
+  },
+  "correct_state": {"stp_mode": "rstp", "stp_priority": 32768, "stp_direct_cost": 20000, "stp_backup_enabled": true},
+  "configuration_template": "{provenance}\nsysname {device}\nstp mode {stp_mode}\nstp priority {stp_priority}\n#\ninterface GigabitEthernet0/0/1\n stp cost {stp_direct_cost}\n#\ninterface GigabitEthernet0/0/2\n {stp_backup_cli}\n#\n# protected management and peers\n{management_configuration}\n# protected VLANs, access ports and other experiments\n{other_experiments}\nreturn",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["stp_mode", "stp_priority", "stp_direct_cost", "stp_backup_enabled", "stp_peer_priorities", "stp_peer_modes", "stp_direct_link_up", "stp_direct_forwarding_allows", "stp_backup_forwarding_allows", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display stp brief", "pattern": "display\\s+stp\\s+brief", "read_only": true, "business_interface": false, "facts": ["stp_mode", "stp_root_bridge", "stp_root_cost", "stp_port_roles", "stp_port_states", "stp_loop_free"], "output": "{provenance}\nMode={stp_mode}; root={stp_root_bridge}; SW3 root path cost={stp_root_cost}\nRoles={stp_port_roles}\nStates={stp_port_states}\nLoop free={stp_loop_free}"},
+    {"command": "test stp failover", "pattern": "test\\s+stp\\s+failover", "read_only": true, "business_interface": true, "facts": ["stp_root_bridge", "stp_root_cost", "stp_port_roles", "stp_port_states", "stp_loop_free", "stp_normal_delivered", "stp_failover_root_bridge", "stp_failover_root_cost", "stp_failover_roles", "stp_failover_states", "stp_failover_loop_free", "stp_failover_delivered", "stp_failover_transition", "stp_forwarding_available"], "output": "{provenance}\nIsolated normal/direct-link-down state simulation; no BPDU, real convergence timing or persistent link changes\nNormal root={stp_root_bridge}; SW3 cost={stp_root_cost}; roles={stp_port_roles}; states={stp_port_states}\nNormal loop free={stp_loop_free}; VLAN60 frame delivered={stp_normal_delivered}\nDirect-link-down root={stp_failover_root_bridge}; SW3 cost={stp_failover_root_cost}; roles={stp_failover_roles}; states={stp_failover_states}\nSW3-GE2 transition={stp_failover_transition}\nFailover loop free={stp_failover_loop_free}; VLAN60 frame delivered={stp_failover_delivered}; service={stp_forwarding_available}"},
+    {"command": "stp mode rstp", "pattern": "stp\\s+mode\\s+rstp", "read_only": false, "business_interface": true, "patch": {"stp_mode": "rstp"}, "facts": ["stp_mode"], "output": "{provenance}\n[SW3] {command}\nMode={stp_mode}"},
+    {"command": "stp mode stp", "pattern": "stp\\s+mode\\s+stp", "read_only": false, "business_interface": true, "patch": {"stp_mode": "stp"}, "facts": ["stp_mode"], "output": "{provenance}\n[SW3] {command}\nMode={stp_mode}"},
+    {"command": "stp priority 32768", "pattern": "stp\\s+priority\\s+32768", "read_only": false, "business_interface": true, "patch": {"stp_priority": 32768}, "facts": ["stp_priority"], "output": "{provenance}\n[SW3] {command}\nPriority={stp_priority}"},
+    {"command": "stp priority 0", "pattern": "stp\\s+priority\\s+0", "read_only": false, "business_interface": true, "patch": {"stp_priority": 0}, "facts": ["stp_priority"], "output": "{provenance}\n[SW3] {command}\nPriority={stp_priority}"},
+    {"command": "stp cost 20000", "pattern": "stp\\s+cost\\s+20000", "read_only": false, "business_interface": true, "patch": {"stp_direct_cost": 20000}, "facts": ["stp_direct_cost"], "output": "{provenance}\n[SW3-GigabitEthernet0/0/1] {command}\nCost={stp_direct_cost}"},
+    {"command": "stp cost 60000", "pattern": "stp\\s+cost\\s+60000", "read_only": false, "business_interface": true, "patch": {"stp_direct_cost": 60000}, "facts": ["stp_direct_cost"], "output": "{provenance}\n[SW3-GigabitEthernet0/0/1] {command}\nCost={stp_direct_cost}"},
+    {"command": "undo stp disable", "pattern": "undo\\s+stp\\s+disable", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"stp_backup_enabled": true}, "facts": ["stp_backup_enabled"], "output": "{provenance}\n[SW3-GigabitEthernet0/0/2] {command}\nSTP enabled={stp_backup_enabled}"},
+    {"command": "stp disable", "pattern": "stp\\s+disable", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"stp_backup_enabled": false}, "facts": ["stp_backup_enabled"], "output": "{provenance}\n[SW3-GigabitEthernet0/0/2] {command}\nSTP enabled={stp_backup_enabled}"}
+  ]
+}

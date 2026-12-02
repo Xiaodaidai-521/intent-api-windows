@@ -1,0 +1,15 @@
+{
+ "batch": "round4-batch3",
+ "session_id": "ae501a01-a1f0-4a1f-ba9f-2aab81e99245",
+ "created": "2026-11-15 13:02 user said start",
+ "model": "gpt-6-astra",
+ "effort": "max",
+ "brief": "briefs/INTENT-ROUND4-B3-BRIEF.md",
+ "report": "briefs/INTENT-ROUND4-B3-REPORT.md",
+ "launch_prompt": "briefs/launch-intent-round4-b3.txt",
+ "resume_prompt": "briefs/resume-intent-round4-b3.txt",
+ "completion_marker": "意图网络第四轮第三批完成",
+ "status": "launched-by-main-agent",
+ "pool_note": "2026-11-15 13:0x double probe gpt-6-astra both 429; session not launched yet; pool-watch will launch on recovery",
+ "launched_at": "2026-11-15 13:09 user asked to try now; double probe 200/200 (ping 3.3s, medium 5.6s real content)"
+}

@@ -1,0 +1,14 @@
+接替会话：第十一轮「窄动作＋重试上限」最终收官。原执行会话 7184012c-213f-4e60-9b43-cd3c3551bb54 的 --resume 恢复失败（No deferred tool marker found），由你这个新会话接替同一轮的剩余工作——这是同轮接替，不是新一轮。
+
+
+1. `briefs/INTENT-R11-RETRY-REPORT.md` 全文，特别是文末「收官（2026-11-25 用户裁决后）」一节：上一会话已完成的工作与全部实数以该节为准，不要重做、不要重跑已绿的套件。
+2. `briefs/round11-r10-ruling-prompt.txt`：本次要执行的第二项裁决全文（授权范围、执行步骤、报告要求），逐字按它执行。
+3. 必要时回看 `briefs/INTENT-R11-RETRY-BRIEF.md`（本轮简报与护栏）与 `briefs/round11-ruling-prompt.txt`（第一项裁决）。
+
+
+- 收官候选：快速兼容 121/16/15/49 全过（201/201）、最终专项 74 项过、真模型完整轨迹 1 次已跑、密钥扫描 0 命中、llm_config.json 仍 53 字节原 SHA（80ca5c18…）。
+- 第一项裁决的期望变更已落地：`.state/validate_round3_final_state.py`（备份与证据在 `.state/round11-closeout/` 与收官证据目录）。
+- 唯一未过门槛：原 R10 完整回归 passed=false（28 案：21 passed / 1 not_reproduced / 1 still_failed / 5 archive_only），唯一 still_failed 是 `r3-stale-final-goal`。
+- R10 用例原文件 `regressions/failure_cases.json` 已由主 agent 备份至 `.state/round11-closeout/pre-r10-fix/failure_cases.json`，SHA 与冻结原值 3e82d35ca51c9d41cb177adeb8401639005c3ee5041609cea208192b19b46de7 一致；动手前你再核一遍当前文件 SHA 未变。
+
+只剩一件：按 `briefs/round11-r10-ruling-prompt.txt` 执行第二项裁决——仅更新 `r3-stale-final-goal` 一案期望（其余 27 案与驱动不动、产品代码不动），完整重跑 R10 一次达 passed=true，然后在报告文末追加「最终收官」节并在全达标后于最后一行写完成标记「窄动作重试上限完成」。未达标如实写明、不写标记。护栏照旧：不推送、不开 PR、不发对外消息、不花钱、不动服务器、不碰其他项目；测试必须用项目 `.venv/bin/python`。

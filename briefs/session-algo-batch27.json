@@ -1,0 +1,11 @@
+{
+  "batch": 27,
+  "brief": "briefs/INTENT-ALGO-BATCH27-BRIEF.md",
+  "model": "gpt-6.2-astra",
+  "prompt": "briefs/algo-batch27-prompt.txt",
+  "report": "briefs/INTENT-ALGO-BATCH27-REPORT.md",
+  "sid": "8d853a97-fa67-4278-a3bf-4dd9b4649cb6",
+  "started": "2026-11-30T20:30+08:00",
+  "status": "batch-done",
+  "task": "B271 full-regression (1136 cases) cost census by case type vs B201 sample estimate; census only, no frozen changes; candidate only outside frozen surface passing gates, else qualitative close like B261/B251"
+}

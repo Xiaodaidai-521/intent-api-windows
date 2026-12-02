@@ -1,0 +1,1 @@
+继续意图网络算法第三十六批（B361）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH36-BRIEF.md 执行——普查发送前重读护栏（server.py:3017）的 618 次重读与 211 次窗外 _decision_gate：重读输入×重生成绑定逐字段比对×窗外门触发与返回；只普查、不解冻，既往淘汰候选均不重抽；三道研究门与收官全套按简报。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。verify.py 的 verified.json 比对按简报做语义比对。分项报告 briefs/INTENT-ALGO-B361-REPORT.md，总览 briefs/INTENT-ALGO-BATCH36-REPORT.md，总览末行写「算法第三十六批全部完成」才算完。

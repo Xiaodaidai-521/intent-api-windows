@@ -1,0 +1,2345 @@
+{
+  "vlan": {
+    "title": "VLAN 划分与 Trunk",
+    "prerequisites": ["以太网帧与交换机转发", "广播域与 VLAN", "Access 与 802.1Q Trunk"],
+    "difficulty": "基础",
+    "concept_tags": ["二层隔离", "PVID", "802.1Q", "Trunk 放行列表"],
+    "initial_topology": {
+      "scenario": "vlan",
+      "nodes": [
+        {"name": "SW1", "role": "待修复交换机；GE0/0/1 接部门10，GE0/0/2 接部门20，GE0/0/24 为上联"},
+        {"name": "SW2", "role": "预置正确、只读保护的对端交换机"},
+        {"name": "PC10-A", "role": "部门10终端，接 SW1 GE0/0/1"},
+        {"name": "PC20-A", "role": "部门20终端，接 SW1 GE0/0/2"},
+        {"name": "PC10-B", "role": "部门10对端，接 SW2 GE0/0/1"},
+        {"name": "PC20-B", "role": "部门20对端，接 SW2 GE0/0/2"}
+      ],
+      "links": [
+        {"from": "PC10-A", "to": "SW1 GE0/0/1"},
+        {"from": "PC20-A", "to": "SW1 GE0/0/2"},
+        {"from": "SW1 GE0/0/24", "to": "SW2 GE0/0/24"},
+        {"from": "PC10-B", "to": "SW2 GE0/0/1"},
+        {"from": "PC20-B", "to": "SW2 GE0/0/2"}
+      ]
+    },
+    "initial_errors": ["SW1 GE0/0/1 错划 VLAN20", "SW1 GE0/0/24 仍为 access", "SW1 上联仅放行 VLAN10"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["SW1"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/24"],
+      "allowed_fields": ["vlans", "access_mode", "access_vlan", "trunk_mode", "trunk_vlans"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/2", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"vlan_forwarding": true},
+    "target_state": {
+      "state.vlans": [10, 20],
+      "state.access_mode": "access",
+      "state.access_vlan": 10,
+      "state.department20_mode": "access",
+      "state.department20_vlan": 20,
+      "state.trunk_mode": "trunk",
+      "state.trunk_vlans": [10, 20],
+      "state.peer_vlans": [10, 20],
+      "state.peer_trunk_mode": "trunk",
+      "state.peer_trunk_vlans": [10, 20],
+      "state.vlan10_delivered": true,
+      "state.vlan20_delivered": true,
+      "state.cross_vlan_isolated": true,
+      "vlan_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 10, "criterion": "两端 VLAN10/20 存在"},
+      {"points": 20, "criterion": "两部门 Access 端口及归属精确正确"},
+      {"points": 20, "criterion": "两端 Trunk 模式及放行列表正确"},
+      {"points": 30, "criterion": "模拟帧分别在 VLAN10、VLAN20 跨交换机交付"},
+      {"points": 10, "criterion": "跨 VLAN 帧不交付，保持二层隔离"},
+      {"points": 10, "criterion": "管理接口、SW2 与其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "SW1", "command": "vlan batch 10 20", "fields": ["vlans"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "port link-type access", "fields": ["access_mode"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "port default vlan 10", "fields": ["access_vlan"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/24", "command": "port link-type trunk", "fields": ["trunk_mode"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/24", "command": "port trunk allow-pass vlan 10 20", "fields": ["trunk_vlans"]}
+    ],
+    "diagnostics": [
+      {"id": "vlans", "title": "VLAN10/20 是否创建", "symptom": "部门帧无法进入目标 VLAN", "tool": "read_lab_state", "path": "state.vlans", "equals": [10, 20], "repair": "SW1：vlan batch 10 20"},
+      {"id": "access_mode", "title": "终端口是否为 Access", "symptom": "无标签终端帧分类不符合约定", "tool": "read_lab_state", "path": "state.access_mode", "equals": "access", "repair": "SW1 GE0/0/1：port link-type access"},
+      {"id": "access_vlan", "title": "部门10接入口归属", "symptom": "部门10与部门20混入同一广播域", "tool": "read_lab_state", "path": "state.access_vlan", "equals": 10, "repair": "SW1 GE0/0/1：port default vlan 10"},
+      {"id": "trunk_mode", "title": "交换机上联是否为 Trunk", "symptom": "跨交换机 802.1Q 帧无法转发", "tool": "read_lab_state", "path": "state.trunk_mode", "equals": "trunk", "repair": "SW1 GE0/0/24：port link-type trunk"},
+      {"id": "trunk_vlans", "title": "上联是否放行两个部门", "symptom": "部分 VLAN 只在本交换机可达", "tool": "read_lab_state", "path": "state.trunk_vlans", "equals": [10, 20], "repair": "SW1 GE0/0/24：port trunk allow-pass vlan 10 20"},
+      {"id": "vlan_forwarding", "title": "同 VLAN 交付与跨 VLAN 隔离", "symptom": "配置满足但实际模拟帧交付失败", "tool": "read_lab_state", "path": "vlan_forwarding_available", "equals": true, "repair": "核对两端只读状态和三个帧交付判据；对端/数据面不在授权写范围时停止并交人工，不扩大范围"}
+    ],
+    "faults": ["vlan_access_mismatch", "vlan_trunk_missing", "vlan_port_mode"],
+    "rationale": {
+      "network_concept": "Access 用 PVID 将无标签帧归入部门 VLAN；Trunk 用 802.1Q 保留 VLAN 身份，只转发已放行的 VLAN；不同 VLAN 仍属不同广播域。",
+      "why_now": "先读端口归属与两端 Trunk，再修复当前缺项；最后分别检查同 VLAN 跨交换机交付和跨 VLAN 隔离，不能只看配置或 ping。",
+      "if_omitted": "漏查 PVID 会混入错误部门；漏放 VLAN 会造成局部可达；只验证同 VLAN 而不验证隔离可能把跨部门串网判为成功。"
+    },
+    "limits": "仅受控模拟；命令在 fixture 声明的设备/接口上下文执行，不是任意 VRP 命令解释器。SW2、SW1 GE0/0/2 与管理配置只读。eNSP 真机端到端未验。"
+  },
+  "routing": {
+    "title": "静态路由与浮动路由",
+    "prerequisites": ["IPv4 网段与下一跳", "路由表与出接口", "路由优先级数值越小越优先"],
+    "difficulty": "基础",
+    "concept_tags": ["静态路由", "浮动路由", "下一跳解析", "主备切换", "回程路由"],
+    "initial_topology": {
+      "scenario": "routing",
+      "nodes": [
+        {"name": "R1", "role": "待修复路由器；GE0/0/1 为主链路10.0.12.1/30，GE0/0/2 为备链路10.0.13.1/30"},
+        {"name": "R2", "role": "只读对端；主/备下一跳10.0.12.2和10.0.13.2，已配置到客户端网段的主备回程路由"},
+        {"name": "Client", "role": "10.10.10.10/24，网关10.10.10.1，接R1只读GE0/0/3"},
+        {"name": "Server", "role": "192.168.30.10/24，网关192.168.30.1，接R2只读GE0/0/3"}
+      ],
+      "links": [
+        {"from": "Client", "to": "R1 GE0/0/3"},
+        {"from": "R1 GE0/0/1", "to": "R2 GE0/0/1"},
+        {"from": "R1 GE0/0/2", "to": "R2 GE0/0/2"},
+        {"from": "R2 GE0/0/3", "to": "Server"}
+      ]
+    },
+    "initial_errors": ["存在优先级5的错误下一跳10.0.12.99路由", "到10.0.12.2的主静态路由缺失", "到10.0.13.2的浮动路由缺失"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["R1"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+      "allowed_fields": ["wrong_route_present", "primary_route_present", "backup_route_present", "backup_preference"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"route_failover": true},
+    "target_state": {
+      "state.route_destination": "192.168.30.0/24",
+      "state.wrong_route_present": false,
+      "state.primary_route_present": true,
+      "state.primary_next_hop": "10.0.12.2",
+      "state.primary_preference": 60,
+      "state.backup_route_present": true,
+      "state.backup_next_hop": "10.0.13.2",
+      "state.backup_preference": 100,
+      "state.primary_link_up": true,
+      "state.backup_link_up": true,
+      "state.peer_return_ready": true,
+      "state.normal_active_path": "primary",
+      "state.normal_delivered": true,
+      "state.failover_active_path": "backup",
+      "state.failover_delivered": true,
+      "routing_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 20, "criterion": "删除错误下一跳路由并安装目标网段的主静态路由"},
+      {"points": 20, "criterion": "浮动路由存在，优先级100大于主路由60"},
+      {"points": 20, "criterion": "双链路正常时主路径承载模拟业务"},
+      {"points": 30, "criterion": "主链路失效的独立模拟探测由备路径接管并交付业务"},
+      {"points": 10, "criterion": "R2、接口地址、管理口与其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "undo ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/1 10.0.12.99 preference 5", "fields": ["wrong_route_present"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/1 10.0.12.2 preference 60", "fields": ["primary_route_present"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/2", "command": "ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/2 10.0.13.2 preference 100", "fields": ["backup_route_present", "backup_preference"]}
+    ],
+    "diagnostics": [
+      {"id": "wrong_next_hop", "title": "是否遗留更优的错误下一跳", "symptom": "路由表有条目但流量进入无法交付的下一跳", "tool": "read_lab_state", "path": "state.wrong_route_present", "equals": false, "repair": "只删除目标网段经GE0/0/1到10.0.12.99、preference 5的错误静态路由；添加正确路由不会隐式删除它"},
+      {"id": "primary_route", "title": "主静态路由是否安装", "symptom": "主链路正常却没有主路径候选", "tool": "read_lab_state", "path": "state.primary_route_present", "equals": true, "repair": "安装192.168.30.0/24经GE0/0/1到10.0.12.2、preference 60的路由"},
+      {"id": "backup_route", "title": "浮动路由是否存在", "symptom": "主链路故障后没有备选路由", "tool": "read_lab_state", "path": "state.backup_route_present", "equals": true, "repair": "安装同一目标网段经GE0/0/2到10.0.13.2、preference 100的路由"},
+      {"id": "backup_preference", "title": "备路优先级数值是否更大", "symptom": "双链路正常时备路反而成为首选", "tool": "read_lab_state", "path": "state.backup_preference", "equals": 100, "repair": "以相同目标/出接口/下一跳的命令将备路preference改为100；数值大于主路60才是浮动备份"},
+      {"id": "normal_delivery", "title": "正常状态是否走主路交付", "symptom": "路由配置存在但业务走错路径或被数据面丢弃", "tool": "read_lab_state", "path": "state.normal_delivered", "equals": true, "repair": "核对normal_active_path及只读链路/回程/数据面；不改受保护对端，范围外缺项交人工"},
+      {"id": "failover_delivery", "title": "主链路失效是否由备路交付", "symptom": "正常可达不能证明主链路故障后仍可达", "tool": "read_lab_state", "path": "routing_forwarding_available", "equals": true, "repair": "查看只读test route failover的正常与主链路失效两组结果；必须分别为primary/backup且均交付，不以ping或路由表替代"}
+    ],
+    "faults": ["route_next_hop", "floating_missing", "floating_priority"],
+    "rationale": {
+      "network_concept": "同一目标网段的静态路由按较小preference优先；备路用更大的数值浮动。错误下一跳条目须显式删除，正确路由的存在不保证数据面或回程可用。",
+      "why_now": "先核对目标、下一跳、出接口和主备优先级，按回读差量预演修复；随后分别探测正常主路径与主链路失效后的备路径。",
+      "if_omitted": "漏删更优的错误路由会黑洞；备路缺失会在故障时中断；优先级反置会长期走备路；只看配置会漏掉数据面或回程失败。"
+    },
+    "limits": "仅受控模拟。CLI在系统视图声明目标网段、出接口与下一跳，不修改接口配置；只支持fixture列出的三条路由及备路优先级更新。错误下一跳有显式出接口，不代表它实际可达。test route failover只在隔离计算中令主链路失效，不关闭真实或持久化接口。R2及回程、接口地址、管理/其他实验只读；eNSP真机端到端未验。"
+  },
+  "dhcp": {
+    "title": "DHCP 服务",
+    "prerequisites": ["IPv4 网段与主机地址", "默认网关与 DNS", "DHCP Discover/Offer/Request/ACK 与租约"],
+    "difficulty": "基础",
+    "concept_tags": ["地址池", "排除地址", "默认网关选项", "DNS 选项", "租期", "终端租约回读"],
+    "initial_topology": {
+      "scenario": "dhcp",
+      "nodes": [
+        {"name": "R1", "role": "DHCP 网关；只在 GE0/0/1 所属 LAN 上提供 LAB40 地址池，接口地址192.168.40.1/24只读"},
+        {"name": "SW1", "role": "预置正确的只读接入交换机；客户端、DNS与网关在同一 VLAN40"},
+        {"name": "Client", "role": "无预置地址的模拟终端；每次独立探测以新客户端完成租约获取，不写持久化租约"},
+        {"name": "DNS", "role": "只读192.168.40.53/24；提供lab.example.test的模拟解析业务"}
+      ],
+      "links": [
+        {"from": "R1 GE0/0/1", "to": "SW1 GE0/0/24"},
+        {"from": "Client", "to": "SW1 GE0/0/1"},
+        {"from": "DNS", "to": "SW1 GE0/0/2"}
+      ]
+    },
+    "initial_errors": ["R1 DHCP未启用", "LAB40网段错为192.168.50.0/24", "地址池DNS错为192.168.40.54"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["R1"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1"],
+      "allowed_fields": ["dhcp_enabled", "pool_network", "pool_range_blocked", "pool_gateway", "pool_dns", "pool_lease_hours", "dhcp_select"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/2", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"dhcp_service": true},
+    "target_state": {
+      "state.dhcp_enabled": true,
+      "state.pool_name": "LAB40",
+      "state.pool_network": "192.168.40.0/24",
+      "state.pool_first_host": 100,
+      "state.pool_last_host": 199,
+      "state.pool_range_blocked": false,
+      "state.pool_gateway": "192.168.40.1",
+      "state.pool_dns": "192.168.40.53",
+      "state.pool_lease_hours": 24,
+      "state.dhcp_select": "global",
+      "state.lease_status": "bound",
+      "state.leased_address": "192.168.40.100",
+      "state.leased_prefix": 24,
+      "state.leased_gateway": "192.168.40.1",
+      "state.leased_dns": "192.168.40.53",
+      "state.leased_hours": 24,
+      "state.gateway_reachable": true,
+      "state.dns_resolved": true,
+      "dhcp_service_available": true
+    },
+    "scoring_points": [
+      {"points": 15, "criterion": "DHCP启用且业务接口选择全局池"},
+      {"points": 20, "criterion": "LAB40网段、100–199范围及排除项正确"},
+      {"points": 20, "criterion": "地址池网关、DNS、24小时租期精确正确"},
+      {"points": 25, "criterion": "终端收到ACK，独立租约含正确地址/前缀/网关/DNS/租期"},
+      {"points": 10, "criterion": "按租约配置实际进行模拟网关交付和DNS解析，不以配置或ping代替"},
+      {"points": 10, "criterion": "SW1、DNS、接口地址、管理口及OTHER池等其他实验配置逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "dhcp enable", "fields": ["dhcp_enabled"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "network 192.168.40.0 mask 255.255.255.0", "fields": ["pool_network"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "undo excluded-ip-address 192.168.40.100 192.168.40.199", "fields": ["pool_range_blocked"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "gateway-list 192.168.40.1", "fields": ["pool_gateway"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "dns-list 192.168.40.53", "fields": ["pool_dns"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "lease day 1 hour 0 minute 0", "fields": ["pool_lease_hours"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "dhcp select global", "fields": ["dhcp_select"]}
+    ],
+    "diagnostics": [
+      {"id": "dhcp_enable", "title": "DHCP服务是否启用", "symptom": "地址池存在但终端得不到Offer", "tool": "read_lab_state", "path": "state.dhcp_enabled", "equals": true, "repair": "R1系统视图：dhcp enable；本实验仍只授权GE0/0/1关联的服务字段"},
+      {"id": "pool_selection", "title": "业务接口是否选择全局池", "symptom": "启用服务后仍未选择LAB40", "tool": "read_lab_state", "path": "state.dhcp_select", "equals": "global", "repair": "R1 GE0/0/1：dhcp select global；不改只读接口地址"},
+      {"id": "pool_network", "title": "地址池网段是否对应客户端LAN", "symptom": "池不属于192.168.40.0/24，无法提供本实验租约", "tool": "read_lab_state", "path": "state.pool_network", "equals": "192.168.40.0/24", "repair": "固定LAB40视图：network 192.168.40.0 mask 255.255.255.0；不得另建或修改OTHER池"},
+      {"id": "pool_range", "title": "可分配范围是否被额外排空", "symptom": "服务与网段正确但没有可用地址", "tool": "read_lab_state", "path": "state.pool_range_blocked", "equals": false, "repair": "固定LAB40视图：undo excluded-ip-address 192.168.40.100 192.168.40.199；保留低段1–99与高段200–254的预置排除项"},
+      {"id": "pool_gateway", "title": "租约默认网关选项", "symptom": "终端获得地址但按租约无法访问网关", "tool": "read_lab_state", "path": "state.pool_gateway", "equals": "192.168.40.1", "repair": "固定LAB40视图：gateway-list 192.168.40.1"},
+      {"id": "pool_dns", "title": "租约DNS选项", "symptom": "有地址但lab.example.test无法解析", "tool": "read_lab_state", "path": "state.pool_dns", "equals": "192.168.40.53", "repair": "固定LAB40视图：dns-list 192.168.40.53；DNS服务器自身只读"},
+      {"id": "pool_lease", "title": "租期是否为24小时", "symptom": "能获取地址但租约时长不符合目标", "tool": "read_lab_state", "path": "state.pool_lease_hours", "equals": 24, "repair": "固定LAB40视图：lease day 1 hour 0 minute 0"},
+      {"id": "client_lease", "title": "终端是否真正收到ACK并绑定租约", "symptom": "配置正确仍可能丢失Discover或ACK", "tool": "read_lab_state", "path": "state.lease_status", "equals": "bound", "repair": "查看独立test dhcp client及只读链路/报文交付条件；检查完整租约，保护范围外的丢包停止并交人工"},
+      {"id": "dhcp_delivery", "title": "按租约进行网关业务与DNS解析", "symptom": "拿到地址并不证明网关或DNS业务可用", "tool": "read_lab_state", "path": "dhcp_service_available", "equals": true, "repair": "分别核验gateway_reachable和dns_resolved及租约全部字段；配置已正确而数据面仍失败时不得扩大范围或宣称完成"}
+    ],
+    "faults": ["dhcp_disabled", "dhcp_network", "dhcp_range", "dhcp_gateway", "dhcp_dns"],
+    "rationale": {
+      "network_concept": "DHCP以Discover/Offer/Request/ACK建立租约，网段和排除项决定可分配地址，网关/DNS/租期通过选项下发；有地址不等于选项正确或后续业务可用。",
+      "why_now": "先核对服务、业务接口选池及LAB40配置，只修回读缺项；再用独立新客户端探测读取ACK和完整租约，分别验证网关交付与DNS解析。",
+      "if_omitted": "漏查启用或地址范围会无租约；漏查网关/DNS会得到不可用的地址配置；漏查租期或只看配置可能把错误选项、丢失ACK及数据面故障判成成功。"
+    },
+    "limits": "仅受控模拟，非通用DHCP服务器或VRP解释器。全部动作interface参数绑定唯一授权业务口GE0/0/1；fixture为dhcp enable固定系统视图，为network/excluded-ip-address/gateway-list/dns-list/lease固定LAB40视图，为dhcp select固定GE0/0/1视图，不执行进入视图脚本、不允许改池名。仅支持模板列出的修复和对应受控错误命令。预置主机范围100–199与两侧排除项固定，范围故障额外排除100–199，必须显式删除。test dhcp client在隔离计算中从空租约开始，选择首个可用地址并模拟报文/网关/DNS交付，不占用持久化租约、不发真实DHCP或DNS包。SW1、DNS、接口地址、管理和OTHER池等其他配置只读；无秘密字段，eNSP真机端到端未验。"
+  },
+  "stp": {
+    "title": "STP/RSTP 防环与备链路接管",
+    "prerequisites": ["二层广播与冗余链路", "桥ID由优先级及MAC共同决定", "根路径开销与端口角色"],
+    "difficulty": "进阶基础",
+    "concept_tags": ["根桥选举", "根端口", "指定端口", "Alternate", "Discarding", "RSTP状态迁移"],
+    "initial_topology": {
+      "scenario": "stp",
+      "nodes": [
+        {"name": "SW1", "role": "只读预定根桥，优先级4096；GE1接SW3，GE2接SW2，GE3接Server"},
+        {"name": "SW2", "role": "只读交换机，优先级8192；GE1接SW1，GE2接SW3；端口开销20000"},
+        {"name": "SW3", "role": "待修复交换机；GE1直连SW1，GE2经SW2备份，GE3接Client"},
+        {"name": "Client", "role": "VLAN60接入终端，接SW3 GE0/0/3，接入配置只读"},
+        {"name": "Server", "role": "VLAN60同广播域终端，接SW1 GE0/0/3，接入配置只读"}
+      ],
+      "links": [
+        {"from": "SW1 GE0/0/1", "to": "SW3 GE0/0/1"},
+        {"from": "SW1 GE0/0/2", "to": "SW2 GE0/0/1"},
+        {"from": "SW2 GE0/0/2", "to": "SW3 GE0/0/2"},
+        {"from": "Client", "to": "SW3 GE0/0/3"},
+        {"from": "Server", "to": "SW1 GE0/0/3"}
+      ]
+    },
+    "initial_errors": ["SW3优先级0抢占SW1根桥", "SW3 GE0/0/1开销60000使根桥修正后仍绕行SW2", "SW3 GE0/0/2禁用STP，存在二层环路风险"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["SW3"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+      "allowed_fields": ["stp_mode", "stp_priority", "stp_direct_cost", "stp_backup_enabled"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"stp_redundancy": true},
+    "target_state": {
+      "state.stp_mode": "rstp",
+      "state.stp_priority": 32768,
+      "state.stp_direct_cost": 20000,
+      "state.stp_backup_enabled": true,
+      "state.stp_peer_priorities": {"SW1": 4096, "SW2": 8192},
+      "state.stp_peer_modes": {"SW1": "rstp", "SW2": "rstp"},
+      "state.stp_direct_link_up": true,
+      "state.stp_root_bridge": "SW1",
+      "state.stp_root_cost": 20000,
+      "state.stp_port_roles": {"SW1-GE1": "designated", "SW1-GE2": "designated", "SW2-GE1": "root", "SW2-GE2": "designated", "SW3-GE1": "root", "SW3-GE2": "alternate"},
+      "state.stp_port_states": {"SW1-GE1": "forwarding", "SW1-GE2": "forwarding", "SW2-GE1": "forwarding", "SW2-GE2": "forwarding", "SW3-GE1": "forwarding", "SW3-GE2": "discarding"},
+      "state.stp_loop_free": true,
+      "state.stp_normal_delivered": true,
+      "state.stp_failover_root_bridge": "SW1",
+      "state.stp_failover_root_cost": 40000,
+      "state.stp_failover_roles": {"SW1-GE1": "disabled", "SW1-GE2": "designated", "SW2-GE1": "root", "SW2-GE2": "designated", "SW3-GE1": "disabled", "SW3-GE2": "root"},
+      "state.stp_failover_states": {"SW1-GE1": "down", "SW1-GE2": "forwarding", "SW2-GE1": "forwarding", "SW2-GE2": "forwarding", "SW3-GE1": "down", "SW3-GE2": "forwarding"},
+      "state.stp_failover_loop_free": true,
+      "state.stp_failover_delivered": true,
+      "state.stp_failover_transition": ["discarding", "learning", "forwarding"],
+      "stp_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 20, "criterion": "SW1为根桥，SW3使用RSTP及正确桥优先级"},
+      {"points": 20, "criterion": "按根路径开销及桥ID算出六个端口角色与状态，SW3 GE2为Alternate/Discarding"},
+      {"points": 15, "criterion": "冗余环中STP启用，正常转发拓扑无环且实际模拟帧可交付"},
+      {"points": 25, "criterion": "独立断开直连链路的模拟中GE2由Discarding经Learning转为Forwarding，根路径40000且业务仍交付"},
+      {"points": 10, "criterion": "配置、控制平面状态、正常及失效业务分别取证，不以ping代替"},
+      {"points": 10, "criterion": "SW1/SW2、接入VLAN、管理接口与其他实验逐字保留"}
+    ],
+    "configuration_actions": [
+      {"device": "SW3", "interface": "GigabitEthernet0/0/1", "command": "stp mode rstp", "fields": ["stp_mode"]},
+      {"device": "SW3", "interface": "GigabitEthernet0/0/1", "command": "stp priority 32768", "fields": ["stp_priority"]},
+      {"device": "SW3", "interface": "GigabitEthernet0/0/1", "command": "stp cost 20000", "fields": ["stp_direct_cost"]},
+      {"device": "SW3", "interface": "GigabitEthernet0/0/2", "command": "undo stp disable", "fields": ["stp_backup_enabled"]}
+    ],
+    "diagnostics": [
+      {"id": "stp_mode", "title": "协议模式是否为RSTP", "symptom": "仍使用传统STP状态迁移，不能演示约定的RSTP迁移", "tool": "read_lab_state", "path": "state.stp_mode", "equals": "rstp", "repair": "SW3固定系统视图：stp mode rstp；不修改对端"},
+      {"id": "stp_priority", "title": "SW3桥优先级是否错误抢根", "symptom": "次优交换机成为根桥", "tool": "read_lab_state", "path": "state.stp_priority", "equals": 32768, "repair": "SW3固定系统视图：stp priority 32768；SW1=4096、SW2=8192只读"},
+      {"id": "stp_cost", "title": "直连根桥路径是否开销过大", "symptom": "根桥正确但SW3绕行SW2，端口角色反常", "tool": "read_lab_state", "path": "state.stp_direct_cost", "equals": 20000, "repair": "SW3 GE0/0/1：stp cost 20000；经SW2路径总开销40000"},
+      {"id": "stp_enabled", "title": "冗余端口是否参与STP", "symptom": "端口绕过BPDU计算而直接转发，冗余环无法阻塞", "tool": "read_lab_state", "path": "state.stp_backup_enabled", "equals": true, "repair": "SW3 GE0/0/2：undo stp disable；不得通过拆除备份链路代替防环"},
+      {"id": "stp_root", "title": "正常根桥与端口选举", "symptom": "优先级配置与实际根桥选举不符合目标", "tool": "read_lab_state", "path": "state.stp_root_bridge", "equals": "SW1", "repair": "对照stp_port_roles、stp_port_states及根路径开销；只修SW3授权字段"},
+      {"id": "stp_loop", "title": "正常转发拓扑是否无环", "symptom": "所有环上链路都在转发，存在重复帧风险", "tool": "read_lab_state", "path": "state.stp_loop_free", "equals": true, "repair": "检查六端口角色与状态，确认Alternate/Discarding；不以终端ping代替防环证据"},
+      {"id": "stp_failover", "title": "备端口迁移后是否仍交付业务", "symptom": "正常可达但断开直连根桥链路后业务不通", "tool": "read_lab_state", "path": "stp_forwarding_available", "equals": true, "repair": "查看test stp failover的正常/失效交付与迁移；配置正确而保护数据面阻断时交人工，不扩大范围"}
+    ],
+    "faults": ["stp_wrong_root", "stp_path_cost", "stp_port_disabled"],
+    "rationale": {
+      "network_concept": "STP按桥ID选根，按累计根路径开销及桥ID/端口ID选根端口与指定端口，Alternate丢弃数据帧以断开二层环；RSTP在冗余路径接管时改变端口角色与状态。",
+      "why_now": "先回读根桥、端口开销和STP参与状态，只修SW3缺项；再分别计算正常树及直连链路失效后的树，核验无环、备口状态迁移和模拟帧交付。",
+      "if_omitted": "漏查优先级会错选根桥，漏查开销会绕行，禁用STP可能恢复环路；只看配置或正常连通会漏掉备链路不能接管。"
+    },
+    "limits": "仅三交换机单实例受控模拟，固定桥MAC依次为...01/...02/...03作同优先级决胜，端口ID为128:1/128:2；非通用STP实现，不发送BPDU。系统stp mode/priority固定SW3系统视图并关联授权GE1，cost固定GE1视图，disable固定GE2视图；不执行进入视图脚本。全局STP、对端模式/开销、VLAN60与终端接入口只读。test stp failover只在隔离计算中断开SW1-GE1↔SW3-GE1，计算完整六端口角色/状态与帧路径；迁移序列只演示状态，不测真实收敛时间、不改持久化链路。eNSP真机端到端未验。"
+  },
+  "ethtrunk": {
+    "title": "Eth-Trunk 静态LACP聚合与单成员故障接管",
+    "prerequisites": ["物理接口与逻辑聚合口", "VLAN标签与Trunk放行", "单流哈希与多流分担"],
+    "difficulty": "进阶基础",
+    "concept_tags": ["Eth-Trunk", "静态LACP", "成员选择", "聚合容量", "VLAN继承", "单链路冗余"],
+    "initial_topology": {
+      "scenario": "ethtrunk",
+      "nodes": [
+        {"name": "SW1", "role": "待修复Eth-Trunk1；GE1已加入且只读，GE2漏加；GE3接PC1"},
+        {"name": "SW2", "role": "整机只读；Eth-Trunk1使用lacp-static、放行VLAN1/70，GE1/GE2为成员，GE3接PC2"},
+        {"name": "PC1", "role": "VLAN70终端，接SW1 GE0/0/3；接入口只读"},
+        {"name": "PC2", "role": "VLAN70终端，接SW2 GE0/0/3；接入口只读"}
+      ],
+      "links": [
+        {"from": "SW1 GE0/0/1", "to": "SW2 GE0/0/1", "capacity": "固定1Gbps成员GE1"},
+        {"from": "SW1 GE0/0/2", "to": "SW2 GE0/0/2", "capacity": "固定1Gbps成员GE2"},
+        {"from": "PC1", "to": "SW1 GE0/0/3"},
+        {"from": "PC2", "to": "SW2 GE0/0/3"}
+      ]
+    },
+    "initial_errors": ["SW1为manual而SW2为lacp-static，模式不匹配", "SW1 GE2未加入Eth-Trunk1", "SW1聚合口只放行默认VLAN1，成员继承的放行列表与对端不一致且缺业务VLAN70"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["SW1"],
+      "allowed_interfaces": ["Eth-Trunk1", "GigabitEthernet0/0/2"],
+      "allowed_fields": ["ethtrunk_mode", "ethtrunk_vlans", "ethtrunk_member2_group"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/1", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"ethtrunk_redundancy": true},
+    "target_state": {
+      "state.ethtrunk_mode": "lacp-static",
+      "state.ethtrunk_vlans": [1, 70],
+      "state.ethtrunk_member2_group": 1,
+      "state.ethtrunk_member1_group": 1,
+      "state.ethtrunk_peer_mode": "lacp-static",
+      "state.ethtrunk_peer_members": {"GE1": 1, "GE2": 1},
+      "state.ethtrunk_peer_vlans": [1, 70],
+      "state.ethtrunk_links_up": {"GE1": true, "GE2": true},
+      "state.ethtrunk_member_vlans": {"GE1": [1, 70], "GE2": [1, 70]},
+      "state.ethtrunk_vlan_consistent": true,
+      "state.ethtrunk_normal_members": ["GE1", "GE2"],
+      "state.ethtrunk_normal_capacity_mbps": 2000,
+      "state.ethtrunk_normal_flows": {"flow1": {"member": "GE1", "delivered": true}, "flow2": {"member": "GE2", "delivered": true}},
+      "state.ethtrunk_normal_delivered": true,
+      "state.ethtrunk_ge1_down_members": ["GE2"],
+      "state.ethtrunk_ge1_down_capacity_mbps": 1000,
+      "state.ethtrunk_ge1_down_flows": {"flow1": {"member": "GE2", "delivered": true}, "flow2": {"member": "GE2", "delivered": true}},
+      "state.ethtrunk_ge1_down_delivered": true,
+      "state.ethtrunk_ge2_down_members": ["GE1"],
+      "state.ethtrunk_ge2_down_capacity_mbps": 1000,
+      "state.ethtrunk_ge2_down_flows": {"flow1": {"member": "GE1", "delivered": true}, "flow2": {"member": "GE1", "delivered": true}},
+      "state.ethtrunk_ge2_down_delivered": true,
+      "ethtrunk_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 20, "criterion": "两端采用静态LACP，GE1/GE2均加入各自的Eth-Trunk1"},
+      {"points": 15, "criterion": "成员继承逻辑口VLAN1/70，两端放行一致，不在成员口单独配置VLAN"},
+      {"points": 20, "criterion": "正常选中两个1Gbps成员、容量之和2000Mbps，两条示例流分担并交付；不称单流2Gbps或实测速率"},
+      {"points": 25, "criterion": "GE1失效与GE2失效分别验证存活成员、1000Mbps容量及两流交付"},
+      {"points": 10, "criterion": "配置、成员选择、容量与独立数据面证据分开，不以ping或Selected代替业务"},
+      {"points": 10, "criterion": "SW2、SW1 GE1/GE3、管理接口与其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "SW1", "interface": "Eth-Trunk1", "command": "mode lacp-static", "fields": ["ethtrunk_mode"]},
+      {"device": "SW1", "interface": "Eth-Trunk1", "command": "port trunk allow-pass vlan 70", "fields": ["ethtrunk_vlans"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/2", "command": "eth-trunk 1", "fields": ["ethtrunk_member2_group"]}
+    ],
+    "diagnostics": [
+      {"id": "ethtrunk_mode", "title": "两端聚合模式是否匹配", "symptom": "链路Up但没有Selected成员", "tool": "read_lab_state", "path": "state.ethtrunk_mode", "equals": "lacp-static", "repair": "SW1 Eth-Trunk1：mode lacp-static；SW2的lacp-static只读"},
+      {"id": "ethtrunk_member", "title": "GE2是否漏加或加入错误聚合组", "symptom": "仅一个成员承载业务，容量与冗余不达标", "tool": "read_lab_state", "path": "state.ethtrunk_member2_group", "equals": 1, "repair": "SW1 GE0/0/2固定视图：eth-trunk 1；GE1只读，内部-1表示未加入，0是有效聚合编号而非空值"},
+      {"id": "ethtrunk_vlan", "title": "聚合成员继承的VLAN是否两端一致", "symptom": "成员Selected但业务VLAN70帧不能交付", "tool": "read_lab_state", "path": "state.ethtrunk_vlans", "equals": [1, 70], "repair": "SW1 Eth-Trunk1：port trunk allow-pass vlan 70，保留默认VLAN1；再回读成员继承列表和ethtrunk_vlan_consistent，不在物理成员或对端修改VLAN"},
+      {"id": "ethtrunk_capacity", "title": "正常聚合是否选中两个成员", "symptom": "正常可通但成员容量之和只有1000Mbps", "tool": "read_lab_state", "path": "state.ethtrunk_normal_capacity_mbps", "equals": 2000, "repair": "核对normal_members及两端模式/成员归属，容量只是固定1Gbps成员之和，不是实测速率"},
+      {"id": "ethtrunk_ge1_down", "title": "GE1失效后GE2能否交付", "symptom": "主用示例成员失效后业务中断", "tool": "read_lab_state", "path": "state.ethtrunk_ge1_down_delivered", "equals": true, "repair": "test eth-trunk failover隔离计算GE1失效；核对GE2选择、VLAN和两条流的交付，保护数据面阻断则交人工"},
+      {"id": "ethtrunk_ge2_down", "title": "GE2失效后GE1能否交付", "symptom": "只验证一种故障而漏掉另一成员失效", "tool": "read_lab_state", "path": "state.ethtrunk_ge2_down_delivered", "equals": true, "repair": "分别查看GE2失效时GE1的成员/容量/交付；不真正shutdown接口、不修改只读GE1"},
+      {"id": "ethtrunk_business", "title": "正常与两种单链路故障业务是否全部通过", "symptom": "配置与成员状态正确但某条流或故障探测不交付", "tool": "read_lab_state", "path": "ethtrunk_forwarding_available", "equals": true, "repair": "分别核验normal/ge1_down/ge2_down的flows与delivered；只读观测失败不能用配置正确或ping抵消"}
+    ],
+    "faults": ["ethtrunk_mode_mismatch", "ethtrunk_member_missing", "ethtrunk_vlan_missing"],
+    "rationale": {
+      "network_concept": "Eth-Trunk将物理链路聚合为逻辑口；本场景选择静态LACP而非手工模式。成员继承逻辑口VLAN，多流可分担到不同成员，单流仍受单成员容量限制。",
+      "why_now": "先比对两端模式、成员归属及VLAN，只修SW1授权缺项；再分别检查正常、GE1失效和GE2失效时的成员、容量与独立模拟帧交付。",
+      "if_omitted": "漏加成员可能平时能通却失去容量和冗余；模式不一致无可用聚合，VLAN不一致或成员数据面阻断会让Selected与业务成功脱节。"
+    },
+    "limits": "仅两台交换机各一个Eth-Trunk1、两条固定1Gbps链路的人工受控模拟。SW2整机与SW1 GE1只读；本端与对端聚合编号各自局部，本fixture分别固定为1，不推导跨设备编号必须相等。-1仅是内部未加入哨兵，Eth-Trunk0不是未加入。模式/VLAN命令固定SW1 Eth-Trunk1视图，成员命令固定GE2视图；不执行进入视图脚本，不声称真实VRP镜像已验证模式切换前置约束。成员有效VLAN从逻辑口继承。test eth-trunk failover只在隔离计算中分别令GE1/GE2失效，两条示例流按固定桶选择存活成员，不发送LACPDU、不改持久化链路、不测收敛或吞吐量。2000/1000Mbps只是成员容量之和，不保证流量均匀分担或单流2Gbps。eNSP真机端到端未验。"
+  },
+  "vrrp": {
+    "title": "VRRP 网关冗余、故障接管与恢复回切",
+    "prerequisites": ["同网段接口地址与默认网关", "虚拟IP与备份组", "控制面角色与数据面交付"],
+    "difficulty": "进阶基础",
+    "concept_tags": ["VRRP", "虚拟IP", "优先级", "抢占", "故障接管", "恢复回切"],
+    "initial_topology": {
+      "scenario": "vrrp",
+      "nodes": [
+        {"name": "R1", "role": "待修复主网关；GE1=192.168.80.2/24，VRID1；目标优先级150、启用抢占"},
+        {"name": "R2", "role": "整机只读备网关；GE1=192.168.80.3/24，VRID1、VIP192.168.80.1、优先级100、启用抢占"},
+        {"name": "SW1", "role": "只读VLAN80接入交换机，连接两网关与PC1"},
+        {"name": "PC1", "role": "192.168.80.10/24，默认网关固定192.168.80.1"},
+        {"name": "SERVER", "role": "203.0.113.80/24，固定上游与双向回程；只做独立模拟业务交付"}
+      ],
+      "links": [
+        {"from": "R1 GE0/0/1", "to": "SW1 GE0/0/1"},
+        {"from": "R2 GE0/0/1", "to": "SW1 GE0/0/2"},
+        {"from": "PC1", "to": "SW1 GE0/0/3"},
+        {"from": "R1 GE0/0/2", "to": "SERVER", "network": "固定只读上游203.0.113.0/24"},
+        {"from": "R2 GE0/0/2", "to": "SERVER", "network": "固定只读上游203.0.113.0/24"}
+      ]
+    },
+    "initial_errors": ["R1优先级90低于只读R2的100，主备选举与目标相反", "R1除了正确VIP192.168.80.1还误加192.168.80.254，两端VIP集合不一致", "R1关闭抢占，恢复后不能按设计从R2取回主角色"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["R1"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1"],
+      "allowed_fields": ["vrrp_priority", "vrrp_wrong_vip_present", "vrrp_preempt"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/2", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"vrrp_redundancy": true},
+    "target_state": {
+      "state.vrrp_priority": 150,
+      "state.vrrp_wrong_vip_present": false,
+      "state.vrrp_preempt": true,
+      "state.vrrp_vrid": 1,
+      "state.vrrp_peer_vrid": 1,
+      "state.vrrp_virtual_ips": ["192.168.80.1"],
+      "state.vrrp_peer_virtual_ips": ["192.168.80.1"],
+      "state.vrrp_peer_priority": 100,
+      "state.vrrp_peer_preempt": true,
+      "state.vrrp_links_up": {"R1": true, "R2": true},
+      "state.vrrp_client_gateway": "192.168.80.1",
+      "state.vrrp_vip_consistent": true,
+      "state.vrrp_normal_roles": {"R1": "Master", "R2": "Backup"},
+      "state.vrrp_normal_vip_owners": ["R1"],
+      "state.vrrp_normal_active_gateway": "R1",
+      "state.vrrp_normal_delivered": true,
+      "state.vrrp_failover_roles": {"R1": "Initialize", "R2": "Master"},
+      "state.vrrp_failover_vip_owners": ["R2"],
+      "state.vrrp_failover_active_gateway": "R2",
+      "state.vrrp_failover_delivered": true,
+      "state.vrrp_recovery_roles": {"R1": "Master", "R2": "Backup"},
+      "state.vrrp_recovery_vip_owners": ["R1"],
+      "state.vrrp_recovery_active_gateway": "R1",
+      "state.vrrp_recovery_delivered": true,
+      "state.vrrp_owner_transition": ["R1", "R2", "R1"],
+      "vrrp_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 20, "criterion": "R1优先级150高于R2的100，正常选举主备符合设计"},
+      {"points": 15, "criterion": "同一VRID1只保留共同VIP192.168.80.1；显式删除额外错误VIP，不覆盖正确VIP"},
+      {"points": 10, "criterion": "R1启用抢占，配置delay0不冒充实测零收敛时间"},
+      {"points": 15, "criterion": "正常时R1为Master、R2为Backup，VIP唯一归属R1且业务交付"},
+      {"points": 15, "criterion": "隔离R1故障工况下R2接管VIP且独立业务交付"},
+      {"points": 15, "criterion": "R1恢复后按抢占策略回切，VIP归属R1/R2/R1与三工况交付均通过"},
+      {"points": 10, "criterion": "R2整机、管理口、接口地址、正确VIP、上游和其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "vrrp vrid 1 priority 150", "fields": ["vrrp_priority"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "undo vrrp vrid 1 virtual-ip 192.168.80.254", "fields": ["vrrp_wrong_vip_present"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "vrrp vrid 1 preempt-mode timer delay 0", "fields": ["vrrp_preempt"]}
+    ],
+    "diagnostics": [
+      {"id": "vrrp_priority", "title": "主备优先级是否反置", "symptom": "R2平时为主，业务可通但主备不符合目标", "tool": "read_lab_state", "path": "state.vrrp_priority", "equals": 150, "repair": "R1 GE0/0/1：vrrp vrid 1 priority 150；R2优先级100只读，数值更高者优先"},
+      {"id": "vrrp_vip", "title": "两端VIP集合是否一致", "symptom": "R1误加额外VIP，不能作为一致的受控备份组", "tool": "read_lab_state", "path": "state.vrrp_wrong_vip_present", "equals": false, "repair": "undo vrrp vrid 1 virtual-ip 192.168.80.254；保留已正确的192.168.80.1，回读完整VIP列表与vrrp_vip_consistent，不能只检查其中一个正确地址"},
+      {"id": "vrrp_preempt", "title": "恢复后的抢占策略是否符合设计", "symptom": "初始R1为主、故障R2接管，但R1恢复后仍不回切", "tool": "read_lab_state", "path": "state.vrrp_preempt", "equals": true, "repair": "vrrp vrid 1 preempt-mode timer delay 0；无抢占不妨碍高优先级设备在本fixture同时启动时当选，但会阻止恢复回切"},
+      {"id": "vrrp_normal", "title": "正常主备与VIP归属是否唯一", "symptom": "配置存在却未形成预期Master/Backup", "tool": "read_lab_state", "path": "state.vrrp_normal_roles", "equals": {"R1": "Master", "R2": "Backup"}, "repair": "核对VRID、两端VIP集合和优先级；再核对VIP owners及active_gateway，不能把角色当业务交付"},
+      {"id": "vrrp_failover", "title": "R1故障后R2能否接管并交付", "symptom": "正常可通，但备网关接管后业务中断", "tool": "read_lab_state", "path": "state.vrrp_failover_delivered", "equals": true, "repair": "test vrrp failover只读计算R1故障；核对R2 Master、VIP唯一归属与独立交付，若只读数据面阻断则交人工，不改R2或shutdown接口"},
+      {"id": "vrrp_recovery", "title": "R1恢复后是否按目标取回VIP", "symptom": "只测故障接管而遗漏恢复后的主备反转", "tool": "read_lab_state", "path": "state.vrrp_recovery_active_gateway", "equals": "R1", "repair": "比较R1优先级与抢占配置，核验R1/R2/R1迁移及recovery_delivered；不以当前业务可通替代回切目标"},
+      {"id": "vrrp_business", "title": "三工况独立业务是否都通过", "symptom": "VIP与角色正确但主或备转发路径不能交付", "tool": "read_lab_state", "path": "vrrp_forwarding_available", "equals": true, "repair": "分别核验normal/failover/recovery的delivered；业务由唯一VIP归属、终端默认网关、接入链路及各网关数据面共同决定，不以ping、优先级或Master字样替代"}
+    ],
+    "faults": ["vrrp_priority_inverted", "vrrp_vip_mismatch", "vrrp_preempt_disabled"],
+    "rationale": {
+      "network_concept": "VRRP让两网关共享虚拟默认网关；本实验VIP不等于任何接口实地址，优先级高者在正常初始选举中为主，抢占决定高优先级设备恢复后是否取回主角色。",
+      "why_now": "先核对VRID、完整VIP集合、优先级与只读范围，只修R1缺项；再分别回读正常、R1故障、R1恢复时的角色和VIP归属，并独立验证业务交付。",
+      "if_omitted": "只测正常可通会漏掉备网关数据面故障；只测接管会漏掉关闭抢占后的不回切；只看一个正确VIP会漏掉额外错误地址，两端配置与业务可用也不能互相替代。"
+    },
+    "limits": "仅R1/R2、同一LAN与VRID1的人工受控模拟，无认证字段。只改R1 GE1的优先级、额外错误VIP与抢占开关；正确VIP、接口实地址和R2整机只读。优先级配置范围1–254，不覆盖地址拥有者255或报文撤销优先级0。normal为两端同时启动的稳定选举，等优先级按固定接口地址R2(.3)>R1(.2)选择；failover在隔离计算中令R1离线；recovery在R2已任主的工况下恢复R1并应用抢占策略。VIP集合或VRID失配时按两个独立声明者计算，可能出现共享VIP重复归属；这是本fixture故障模型，不断言所有VRP镜像的失配报文行为。test vrrp failover不改持久化链路、角色或配置，不发送VRRP/GARP报文、不测定时器/收敛时间。delay0只是配置，不是零中断承诺。三工况业务可用不代表主备策略正确，角色正确也不代表数据面可用；eNSP真机端到端未验。"
+  },
+  "ospf-single": {
+    "title": "OSPF 单区域",
+    "prerequisites": ["IPv4 子网与下一跳", "动态路由与路由开销", "路由器接口、Router ID 与区域号"],
+    "difficulty": "进阶",
+    "concept_tags": ["OSPF Area 0", "Router ID 唯一性", "邻居 Full", "接口网络类型与 Hello 定时器", "Router-LSA", "LSDB 同步", "SPF 与区域内路由"],
+    "initial_topology": {
+      "scenario": "ospf-single",
+      "nodes": [
+        {"name": "R1", "role": "只读边缘路由器，RID 1.1.1.1；GE1=10.0.12.1/30，LAN10=192.168.10.1/24"},
+        {"name": "R2", "role": "待修复中间路由器，目标RID 2.2.2.2；GE1=10.0.12.2/30，GE2=10.0.23.1/30，LAN20=192.168.20.1/24"},
+        {"name": "R3", "role": "只读边缘路由器，RID 3.3.3.3；GE1=10.0.23.2/30，LAN30=192.168.30.1/24"},
+        {"name": "PC1", "role": "192.168.10.10/24，固定网关192.168.10.1"},
+        {"name": "PC2", "role": "192.168.20.10/24，固定网关192.168.20.1"},
+        {"name": "PC3", "role": "192.168.30.10/24，固定网关192.168.30.1"}
+      ],
+      "links": [
+        {"from": "R1 GE0/0/1", "to": "R2 GE0/0/1", "network": "10.0.12.0/30；目标两端Area0、p2p、cost10"},
+        {"from": "R2 GE0/0/2", "to": "R3 GE0/0/1", "network": "10.0.23.0/30；目标两端Area0、p2p、cost10"},
+        {"from": "PC1", "to": "R1 GE0/0/3"},
+        {"from": "PC2", "to": "R2 GE0/0/3"},
+        {"from": "PC3", "to": "R3 GE0/0/3"}
+      ]
+    },
+    "initial_errors": ["R2 Router ID误配1.1.1.1，与R1冲突", "R2 GE2误入Area1，与R3的Area0不一致", "R2 GE1误设NBMA，默认Hello/Dead 30/120与对端p2p的10/40不兼容"],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": ["R2"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+      "allowed_fields": ["ospf_router_id", "ospf_ge2_area", "ospf_ge1_network_type"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/3", "GigabitEthernet0/0/4", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"ospf_single_area": true},
+    "target_state": {
+      "state.ospf_router_id": "2.2.2.2",
+      "state.ospf_ge2_area": 0,
+      "state.ospf_ge1_network_type": "p2p",
+      "state.ospf_router_ids": {"R1": "1.1.1.1", "R2": "2.2.2.2", "R3": "3.3.3.3"},
+      "state.ospf_router_ids_unique": true,
+      "state.ospf_interface_areas": {"R1-GE1": 0, "R2-GE1": 0, "R2-GE2": 0, "R3-GE1": 0},
+      "state.ospf_network_types": {"R1-GE1": "p2p", "R2-GE1": "p2p", "R2-GE2": "p2p", "R3-GE1": "p2p"},
+      "state.ospf_neighbors": {"R1-GE1": "Full", "R2-GE1": "Full", "R2-GE2": "Full", "R3-GE1": "Full"},
+      "state.ospf_all_full": true,
+      "state.ospf_lsdb_router_ids": {"R1": ["1.1.1.1", "2.2.2.2", "3.3.3.3"], "R2": ["1.1.1.1", "2.2.2.2", "3.3.3.3"], "R3": ["1.1.1.1", "2.2.2.2", "3.3.3.3"]},
+      "state.ospf_lsdb_prefixes": {"R1": ["192.168.10.0/24", "192.168.20.0/24", "192.168.30.0/24"], "R2": ["192.168.10.0/24", "192.168.20.0/24", "192.168.30.0/24"], "R3": ["192.168.10.0/24", "192.168.20.0/24", "192.168.30.0/24"]},
+      "state.ospf_lsdb_synced": true,
+      "state.ospf_routes": {
+        "R1": [
+          {"prefix": "192.168.20.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 0, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1", "cost": 11},
+          {"prefix": "192.168.30.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 0, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1", "cost": 21}
+        ],
+        "R2": [
+          {"prefix": "192.168.10.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 0, "next_hop": "10.0.12.1", "interface": "GigabitEthernet0/0/1", "cost": 11},
+          {"prefix": "192.168.30.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 0, "next_hop": "10.0.23.2", "interface": "GigabitEthernet0/0/2", "cost": 11}
+        ],
+        "R3": [
+          {"prefix": "192.168.10.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 0, "next_hop": "10.0.23.1", "interface": "GigabitEthernet0/0/1", "cost": 21},
+          {"prefix": "192.168.20.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 0, "next_hop": "10.0.23.1", "interface": "GigabitEthernet0/0/1", "cost": 11}
+        ]
+      },
+      "state.ospf_flows": {
+        "R1-to-R2": {"path": ["R1", "R2"], "delivered": true},
+        "R1-to-R3": {"path": ["R1", "R2", "R3"], "delivered": true},
+        "R2-to-R1": {"path": ["R2", "R1"], "delivered": true},
+        "R2-to-R3": {"path": ["R2", "R3"], "delivered": true},
+        "R3-to-R1": {"path": ["R3", "R2", "R1"], "delivered": true},
+        "R3-to-R2": {"path": ["R3", "R2"], "delivered": true}
+      },
+      "ospf_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 15, "criterion": "R2 Router ID为2.2.2.2且全网唯一"},
+      {"points": 15, "criterion": "两链路四端口均属于Area0，网络类型与默认Hello定时器相容"},
+      {"points": 15, "criterion": "四端口邻居状态独立回读均为Full"},
+      {"points": 15, "criterion": "三台路由器的Area0 Router-LSA与终端前缀摘要完整且同步"},
+      {"points": 15, "criterion": "六条远端LAN路由均为区域内OSPF，区域、下一跳、出接口和开销精确正确"},
+      {"points": 15, "criterion": "三个终端网段六个有向请求/返回路径独立交付，不以邻居或RIB存在替代"},
+      {"points": 10, "criterion": "R1/R3整机、管理口、LAN口、接口地址/开销与其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R2", "interface": "GigabitEthernet0/0/1", "command": "ospf 1 router-id 2.2.2.2", "fields": ["ospf_router_id"]},
+      {"device": "R2", "interface": "GigabitEthernet0/0/2", "command": "ospf enable 1 area 0", "fields": ["ospf_ge2_area"]},
+      {"device": "R2", "interface": "GigabitEthernet0/0/1", "command": "ospf network-type p2p", "fields": ["ospf_ge1_network_type"]}
+    ],
+    "read_only_commands": ["display current-configuration", "display ospf peer", "display ospf lsdb", "display ip routing-table", "test ospf forwarding"],
+    "diagnostics": [
+      {"id": "ospf_router_id", "title": "Router ID是否冲突", "symptom": "进程已配置但不能形成稳定的唯一Router-LSA身份", "tool": "read_lab_state", "path": "state.ospf_router_id", "equals": "2.2.2.2", "repair": "R2固定system/process1视图：ospf 1 router-id 2.2.2.2；接口上下文用GE1，不改R1/R3。模拟立即重算，不声称已重启真实OSPF进程"},
+      {"id": "ospf_area", "title": "R2 GE2区域是否与R3一致", "symptom": "R2-R3接口Up但Hello区域不一致，邻居不能Full", "tool": "read_lab_state", "path": "state.ospf_ge2_area", "equals": 0, "repair": "R2 GE2：ospf enable 1 area 0；本fixture为固定成员归属替换，不运行其他区域或任意视图脚本"},
+      {"id": "ospf_network_type", "title": "R2 GE1网络类型和默认定时器是否匹配", "symptom": "NBMA默认30/120与只读对端p2p的10/40不匹配，Hello被拒绝", "tool": "read_lab_state", "path": "state.ospf_ge1_network_type", "equals": "p2p", "repair": "R2 GE1：ospf network-type p2p；此故障含默认定时器不兼容，不泛称所有网络类型不一致都必然不能Full"},
+      {"id": "ospf_peers", "title": "两条邻接是否都完成数据库交换", "symptom": "一侧可通、另一侧Down或Exchange，不能宣称全网完成", "tool": "read_lab_state", "path": "state.ospf_all_full", "equals": true, "repair": "display ospf peer核对四端口；若配置正确但只读链路/数据库交换输入仍阻断，停止交人工，不改受保护对端"},
+      {"id": "ospf_lsdb", "title": "Area0的数据库是否同步", "symptom": "邻居状态或局部LSDB不能证明三节点持有相同区域数据库", "tool": "read_lab_state", "path": "state.ospf_lsdb_synced", "equals": true, "repair": "display ospf lsdb比较三节点Router ID与终端前缀摘要；省略通告会使数据库一致但路由不全，仍须核对目标摘要和RIB"},
+      {"id": "ospf_business", "title": "六个终端方向是否真正交付", "symptom": "Full和LSDB正常，但缺远端路由/回程或转发路径阻断", "tool": "read_lab_state", "path": "ospf_forwarding_available", "equals": true, "repair": "display ip routing-table查六条区域内OSPF路由；test ospf forwarding查每条路径、回程和delivered，数据面或LAN只读故障交人工，不用ping代替"}
+    ],
+    "faults": ["ospf_router_id_conflict", "ospf_area_mismatch", "ospf_network_type_mismatch"],
+    "rationale": {
+      "network_concept": "单区域OSPF用唯一Router ID标识Router-LSA；兼容的Hello与完整数据库交换形成Full邻接，Router-LSA沿邻接传播后由SPF计算区域内路由。路由表存在仍不等于终端数据面能双向交付。",
+      "why_now": "先检查R2的三项缺陷及只读范围，由智能体决定修复；再独立回读四端口Full、三节点LSDB摘要、六条OSPF RIB和六方向终端交付，不将中间条件当最终业务。",
+      "if_omitted": "忽略RID冲突或区域/Hello不匹配会留下非Full邻居；只看Full会漏掉LAN未通告，只看路由会漏掉回程或转发阻断，最终产生错误完成。"
+    },
+    "limits": "仅R1-R2-R3固定链、OSPF进程1和Area0受控模拟，LAN路由开销=每条传输链路10+目的LAN1。LSDB只建模Router-LSA身份/可达传播与LAN前缀摘要，不包含序列号、年龄、报文及真实收敛时间；邻居仅建模Down/Exchange/Full。NBMA故障明确包含默认Hello/Dead 30/120与p2p 10/40的不兼容，不断言任意网络类型不一致都必然不能Full。配置动作是固定视图的模拟等价操作，RID即时重算、区域归属替换不代表VRP真机会无需undo/进程重启。探测只在显式工具调用中计算，既不改持久化状态，也不替智能体决策；无认证/口令字段，不新增明文秘密。多区域、虚链路和特殊区域不在本场景范围。eNSP真机端到端未验。"
+  },
+  "ospf-multi": {
+    "title": "OSPF 多区域与 ABR 汇总",
+    "prerequisites": ["OSPF单区域Full邻居与SPF", "IPv4前缀汇总", "区域内路由与下一跳"],
+    "difficulty": "进阶",
+    "concept_tags": ["Area0骨干", "普通Area1/Area2", "ABR", "Type1传播边界", "Type3重新生成", "区域间路由", "前缀汇总与回程"],
+    "initial_topology": {
+      "scenario": "ospf-multi",
+      "nodes": [
+        {"name": "R1", "role": "只读Area1边缘，RID 1.1.1.1；GE1 10.0.12.1/30，LAN110与LAN111"},
+        {"name": "R2", "role": "待修复ABR，RID 2.2.2.2；GE1 10.0.12.2/30应属Area1，GE2 10.0.23.1/30应属Area0；汇总Area1的两个/24为192.168.110.0/23"},
+        {"name": "R3", "role": "只读ABR，RID 3.3.3.3；GE1 10.0.23.2/30属Area0，GE2 10.0.34.1/30属Area2"},
+        {"name": "R4", "role": "只读Area2边缘，RID 4.4.4.4；GE1 10.0.34.2/30，LAN120"},
+        {"name": "PC110", "role": "192.168.110.10/24，固定网关192.168.110.1"},
+        {"name": "PC111", "role": "192.168.111.10/24，固定网关192.168.111.1"},
+        {"name": "PC120", "role": "192.168.120.10/24，固定网关192.168.120.1"}
+      ],
+      "links": [
+        {"from": "R1 GE0/0/1", "to": "R2 GE0/0/1", "network": "10.0.12.0/30；目标两端Area1，p2p，cost10"},
+        {"from": "R2 GE0/0/2", "to": "R3 GE0/0/1", "network": "10.0.23.0/30；目标两端Area0，p2p，cost10"},
+        {"from": "R3 GE0/0/2", "to": "R4 GE0/0/1", "network": "10.0.34.0/30；两端Area2，p2p，cost10"},
+        {"from": "PC110", "to": "R1 GE0/0/2"},
+        {"from": "PC111", "to": "R1 GE0/0/3"},
+        {"from": "PC120", "to": "R4 GE0/0/2"}
+      ]
+    },
+    "initial_errors": ["R2 GE1误入Area2，与R1 Area1不匹配", "R2 GE2误入Area1，失去Area0骨干接入", "R2 Area1汇总范围误配not-advertise，邻居修复后仍无跨区汇总路由及返回路径"],
+    "scope": {
+      "adapter": "mock", "allowed_devices": ["R2"],
+      "allowed_interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+      "allowed_fields": ["ospf_multi_ge1_area", "ospf_multi_ge2_area", "ospf_multi_summary_enabled"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"ospf_multi_area": true},
+    "target_state": {
+      "state.ospf_multi_ge1_area": 1,
+      "state.ospf_multi_ge2_area": 0,
+      "state.ospf_multi_summary_enabled": true,
+      "state.ospf_multi_interface_areas": {"R1-GE1": 1, "R2-GE1": 1, "R2-GE2": 0, "R3-GE1": 0, "R3-GE2": 2, "R4-GE1": 2},
+      "state.ospf_multi_abr_roles": {"R1": false, "R2": true, "R3": true, "R4": false},
+      "state.ospf_multi_neighbors": {"R1-GE1": "Full", "R2-GE1": "Full", "R2-GE2": "Full", "R3-GE1": "Full", "R3-GE2": "Full", "R4-GE1": "Full"},
+      "state.ospf_multi_all_full": true,
+      "state.ospf_multi_backbone_connected": true,
+      "state.ospf_multi_type1_lsdb": {
+        "R1": {"1": {"router_ids": ["1.1.1.1", "2.2.2.2"], "prefixes": ["192.168.110.0/24", "192.168.111.0/24"]}},
+        "R2": {"0": {"router_ids": ["2.2.2.2", "3.3.3.3"], "prefixes": []}, "1": {"router_ids": ["1.1.1.1", "2.2.2.2"], "prefixes": ["192.168.110.0/24", "192.168.111.0/24"]}},
+        "R3": {"0": {"router_ids": ["2.2.2.2", "3.3.3.3"], "prefixes": []}, "2": {"router_ids": ["3.3.3.3", "4.4.4.4"], "prefixes": ["192.168.120.0/24"]}},
+        "R4": {"2": {"router_ids": ["3.3.3.3", "4.4.4.4"], "prefixes": ["192.168.120.0/24"]}}
+      },
+      "state.ospf_multi_type3_lsdb": {
+        "R1": {"1": [{"prefix": "192.168.120.0/24", "advertising_router": "2.2.2.2", "metric": 21}]},
+        "R2": {"0": [{"prefix": "192.168.110.0/23", "advertising_router": "2.2.2.2", "metric": 11}, {"prefix": "192.168.120.0/24", "advertising_router": "3.3.3.3", "metric": 11}], "1": [{"prefix": "192.168.120.0/24", "advertising_router": "2.2.2.2", "metric": 21}]},
+        "R3": {"0": [{"prefix": "192.168.110.0/23", "advertising_router": "2.2.2.2", "metric": 11}, {"prefix": "192.168.120.0/24", "advertising_router": "3.3.3.3", "metric": 11}], "2": [{"prefix": "192.168.110.0/23", "advertising_router": "3.3.3.3", "metric": 21}]},
+        "R4": {"2": [{"prefix": "192.168.110.0/23", "advertising_router": "3.3.3.3", "metric": 21}]}
+      },
+      "state.ospf_multi_routes": {
+        "R1": [{"prefix": "192.168.120.0/24", "protocol": "OSPF", "route_type": "inter-area", "area": 1, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1", "cost": 31}],
+        "R2": [
+          {"prefix": "192.168.110.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 1, "next_hop": "10.0.12.1", "interface": "GigabitEthernet0/0/1", "cost": 11},
+          {"prefix": "192.168.111.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 1, "next_hop": "10.0.12.1", "interface": "GigabitEthernet0/0/1", "cost": 11},
+          {"prefix": "192.168.120.0/24", "protocol": "OSPF", "route_type": "inter-area", "area": 0, "next_hop": "10.0.23.2", "interface": "GigabitEthernet0/0/2", "cost": 21}
+        ],
+        "R3": [
+          {"prefix": "192.168.110.0/23", "protocol": "OSPF", "route_type": "inter-area", "area": 0, "next_hop": "10.0.23.1", "interface": "GigabitEthernet0/0/1", "cost": 21},
+          {"prefix": "192.168.120.0/24", "protocol": "OSPF", "route_type": "intra-area", "area": 2, "next_hop": "10.0.34.2", "interface": "GigabitEthernet0/0/2", "cost": 11}
+        ],
+        "R4": [{"prefix": "192.168.110.0/23", "protocol": "OSPF", "route_type": "inter-area", "area": 2, "next_hop": "10.0.34.1", "interface": "GigabitEthernet0/0/1", "cost": 31}]
+      },
+      "state.ospf_multi_flows": {
+        "LAN110-to-LAN111": {"path": ["R1"], "return_path": ["R1"], "delivered": true},
+        "LAN110-to-LAN120": {"path": ["R1", "R2", "R3", "R4"], "return_path": ["R4", "R3", "R2", "R1"], "delivered": true},
+        "LAN111-to-LAN110": {"path": ["R1"], "return_path": ["R1"], "delivered": true},
+        "LAN111-to-LAN120": {"path": ["R1", "R2", "R3", "R4"], "return_path": ["R4", "R3", "R2", "R1"], "delivered": true},
+        "LAN120-to-LAN110": {"path": ["R4", "R3", "R2", "R1"], "return_path": ["R1", "R2", "R3", "R4"], "delivered": true},
+        "LAN120-to-LAN111": {"path": ["R4", "R3", "R2", "R1"], "return_path": ["R1", "R2", "R3", "R4"], "delivered": true}
+      },
+      "ospf_multi_forwarding_available": true
+    },
+    "scoring_points": [
+      {"points": 15, "criterion": "R2两个接口归属正确，普通区域通过Area0互通，不用虚链路"},
+      {"points": 15, "criterion": "两台ABR角色、骨干邻接与六端口Full独立回读正确"},
+      {"points": 20, "criterion": "Type1不跨区域；Type3汇总前缀、重新生成的发布者及度量精确正确"},
+      {"points": 20, "criterion": "七条区域内/区域间OSPF路由的前缀、归属、下一跳、接口和开销正确"},
+      {"points": 20, "criterion": "六方向请求与返回均交付；跨区路径明确经过R2-R3骨干"},
+      {"points": 10, "criterion": "其他路由器、管理口、接口地址/开销、汇总范围与其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R2", "interface": "GigabitEthernet0/0/1", "command": "ospf enable 1 area 1", "fields": ["ospf_multi_ge1_area"]},
+      {"device": "R2", "interface": "GigabitEthernet0/0/2", "command": "ospf enable 1 area 0", "fields": ["ospf_multi_ge2_area"]},
+      {"device": "R2", "interface": "GigabitEthernet0/0/1", "command": "abr-summary 192.168.110.0 255.255.254.0", "fields": ["ospf_multi_summary_enabled"]}
+    ],
+    "read_only_commands": ["display current-configuration", "display ospf peer", "display ospf lsdb", "display ip routing-table", "test ospf multi-area forwarding"],
+    "diagnostics": [
+      {"id": "multi_access_area", "title": "R2接入Area1是否正确", "symptom": "普通区域邻居Down，R2得不到两个组成网段", "tool": "read_lab_state", "path": "state.ospf_multi_ge1_area", "equals": 1, "repair": "R2固定GE1视图：ospf enable 1 area 1；不改只读R1"},
+      {"id": "multi_backbone_area", "title": "R2是否接入Area0", "symptom": "普通区域缺少骨干中转，不能跨区域交付", "tool": "read_lab_state", "path": "state.ospf_multi_ge2_area", "equals": 0, "repair": "R2固定GE2视图：ospf enable 1 area 0；不做虚链路"},
+      {"id": "multi_summary", "title": "Area1汇总是否被抑制", "symptom": "邻居Full但Area0/Area2缺少192.168.110.0/23与回程", "tool": "read_lab_state", "path": "state.ospf_multi_summary_enabled", "equals": true, "repair": "R2固定进程1的Area1视图，以GE1为范围锚：abr-summary 192.168.110.0 255.255.254.0；去掉not-advertise，不扩大汇总范围"},
+      {"id": "multi_neighbors", "title": "各区域数据库交换是否完成", "symptom": "接口区域正确但链路或数据库交换阻断", "tool": "read_lab_state", "path": "state.ospf_multi_all_full", "equals": true, "repair": "display ospf peer核对六端口；只读链路或Exchange未完成时交人工，不改对端"},
+      {"id": "multi_backbone", "title": "骨干两端是否Full", "symptom": "ABR配置角色存在但Area0不连通", "tool": "read_lab_state", "path": "state.ospf_multi_backbone_connected", "equals": true, "repair": "区分ABR角色与实际骨干邻接，再按display ospf lsdb核对区域化Type1和ABR重新生成的Type3"},
+      {"id": "multi_business", "title": "跨区域请求及返回是否交付", "symptom": "汇总可见但组成路由、回程或数据面缺失", "tool": "read_lab_state", "path": "ospf_multi_forwarding_available", "equals": true, "repair": "display ip routing-table核验七条路由；test ospf multi-area forwarding读取六方向前向/返回路径，跨区须经R2-R3；只读阻断交人工，不用ping代替"}
+    ],
+    "faults": ["ospf_multi_area_mismatch", "ospf_multi_backbone_missing", "ospf_multi_summary_suppressed"],
+    "rationale": {
+      "network_concept": "OSPF的Type1仅在所属区域内传播，ABR向骨干发布Type3并在另一普通区域重新生成Type3。Area1两个/24由R2汇总为/23，外部区域看不到组成明细；SPF到ABR的成本与Type3度量共同决定区域间路由。",
+      "why_now": "先修R2的普通区域与骨干接入及汇总抑制，再分层回读Full/ABR、各区域Type1/Type3、区域内外RIB与六方向请求/返回路径。不能把配置角色、邻居或汇总可见当作终端交付。",
+      "if_omitted": "普通区域未接骨干或ABR接口误配会使跨区不可达；not-advertise会留下缺失回程；即使汇总存在，漏掉一个组成前缀或数据面阻断仍会造成错误完成。"
+    },
+    "limits": "仅四路由器固定链、OSPF进程1、Area0和普通Area1/Area2。各区域单独计算Type1身份/LAN前缀摘要与SPF；不包含完整LSA报文、序列号/年龄、transit前缀展示或真实收敛。Type3在Area0传播并由接收ABR重新生成到不同普通区域，不把Type1全网复制。汇总度量取活动组成路由最大成本；一条组成路由存在即可发布摘要，所以还须验证全部组成前缀和实际路径。本RIB视图仅展示学到的OSPF业务路由，不模拟连接路由和摘要丢弃条目，不证明未知地址的转发。区域命令为固定接口归属替换，摘要命令固定Area1视图；GE2反例Area1明确用0.0.0.1拼写，不支持任意CLI解释器或真实undo/重启过程。探测只在显式工具调用中计算，不修改持久化状态；不做虚链路、Stub/NSSA、认证或真实报文。eNSP真机端到端未验。"
+  },
+  "port-security": {
+    "title": "端口安全：MAC容量与违规处置",
+    "prerequisites": ["以太网源MAC与交换机学习", "Access端口和VLAN", "接口状态与业务交付"],
+    "difficulty": "进阶",
+    "concept_tags": ["端口安全", "静态安全MAC", "动态安全学习", "最大MAC数", "protect/restrict/shutdown", "error-down", "违规记录", "业务与准入分验"],
+    "initial_topology": {
+      "scenario": "port-security",
+      "nodes": [
+        {"name": "SW1", "role": "仅GE0/0/1端口安全四字段可写；Access VLAN170、GE24上联及管理口只读"},
+        {"name": "Shared-Access", "role": "固定接入段，合法A/B与违规Rogue的源帧依序进入SW1 GE1；不模拟集线器性能"},
+        {"name": "Legal-A", "role": "0200-0000-0011，应静态绑定"},
+        {"name": "Legal-B", "role": "0200-0000-0022，应占用第二个安全学习名额"},
+        {"name": "Rogue", "role": "0200-0000-0066，第三个源应触发shutdown"},
+        {"name": "SW2", "role": "只读VLAN170对端与固定请求/回复接收器"}
+      ],
+      "links": [{"from": "Legal-A", "to": "Shared-Access"}, {"from": "Legal-B", "to": "Shared-Access"},
+                {"from": "Rogue", "to": "Shared-Access"}, {"from": "Shared-Access", "to": "SW1 GE0/0/1"},
+                {"from": "SW1 GE0/0/24", "to": "SW2 GE0/0/24", "network": "固定VLAN170"}]
+    },
+    "initial_errors": ["唯一静态槽绑定过期MAC0200-0000-0099", "最大安全MAC数1，无法容纳两台合法终端", "违规动作restrict，只丢弃报告但未按目标关闭端口"],
+    "scope": {
+      "adapter": "mock", "allowed_devices": ["SW1"], "allowed_interfaces": ["GigabitEthernet0/0/1"],
+      "allowed_fields": ["ps_enabled", "ps_static_mac", "ps_max_mac", "ps_violation_action"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/24", "GigabitEthernet0/0/2", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"port_security": true},
+    "target_state": {
+      "state.ps_enabled": true,
+      "state.ps_static_mac": "0200-0000-0011",
+      "state.ps_max_mac": 2,
+      "state.ps_violation_action": "shutdown",
+      "state.ps_secure_macs": [{"mac": "0200-0000-0011", "type": "static"}, {"mac": "0200-0000-0022", "type": "dynamic"}],
+      "state.ps_frames": {
+        "legal-a": {"mac": "0200-0000-0011", "arrived": true, "decision": "secure", "violation": false, "admitted": true, "delivered": true, "port_state": "up"},
+        "legal-b": {"mac": "0200-0000-0022", "arrived": true, "decision": "learned", "violation": false, "admitted": true, "delivered": true, "port_state": "up"},
+        "rogue-first": {"mac": "0200-0000-0066", "arrived": true, "decision": "shutdown", "violation": true, "admitted": false, "delivered": false, "port_state": "error-down"},
+        "rogue-repeat": {"mac": "0200-0000-0066", "arrived": true, "decision": "error-down", "violation": false, "admitted": false, "delivered": false, "port_state": "error-down"},
+        "legal-after": {"mac": "0200-0000-0011", "arrived": true, "decision": "error-down", "violation": false, "admitted": false, "delivered": false, "port_state": "error-down"}
+      },
+      "state.ps_port_state": "error-down",
+      "state.ps_counters": {"reported_violations": 1, "notifications": 1, "dropped_frames": 3},
+      "port_security_legitimate_available": true,
+      "port_security_enforced": true
+    },
+    "scoring_points": [
+      {"points": 20, "criterion": "启用端口安全，显式删除错误MAC后添加合法A；不暗中替换绑定"},
+      {"points": 15, "criterion": "最大数2同时计算静态A与动态B，回读安全表及类型"},
+      {"points": 20, "criterion": "违规前两台合法终端独立业务交付，不能以MAC表代替"},
+      {"points": 25, "criterion": "首次Rogue触发shutdown，随后Rogue与合法A均被error-down阻断，无隐式恢复"},
+      {"points": 10, "criterion": "区分protect静默丢弃、restrict丢弃并报告和shutdown关闭整口的观测与计数"},
+      {"points": 10, "criterion": "管理口、VLAN、上联、SW2与其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "undo port-security mac-address 0200-0000-0099 vlan 170", "fields": ["ps_static_mac"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "port-security mac-address 0200-0000-0011 vlan 170", "fields": ["ps_static_mac"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "port-security max-mac-num 2", "fields": ["ps_max_mac"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "port-security protect-action shutdown", "fields": ["ps_violation_action"]},
+      {"device": "SW1", "interface": "GigabitEthernet0/0/1", "command": "port-security enable", "fields": ["ps_enabled"]}
+    ],
+    "read_only_commands": ["display current-configuration", "display port-security", "display mac-address security", "test port-security access"],
+    "diagnostics": [
+      {"id": "ps_enable", "title": "端口安全是否启用", "symptom": "所有源均unsecured进入", "tool": "read_lab_state", "path": "state.ps_enabled", "equals": true, "repair": "SW1固定GE1：port-security enable；已有配置不等于启用"},
+      {"id": "ps_binding", "title": "静态绑定是否为合法A", "symptom": "错误MAC占容量，合法B可能先触发违规", "tool": "read_lab_state", "path": "state.ps_static_mac", "equals": "0200-0000-0011", "repair": "先undo port-security mac-address 0200-0000-0099 vlan 170，再port-security mac-address 0200-0000-0011 vlan 170；两个写操作分别预演批准，添加不覆盖已有不同绑定"},
+      {"id": "ps_capacity", "title": "静态加动态容量是否为2", "symptom": "1误伤合法B；3会把Rogue也学入", "tool": "read_lab_state", "path": "state.ps_max_mac", "equals": 2, "repair": "SW1 GE1：port-security max-mac-num 2；最大数包含静态绑定，限制数量并不识别用户身份"},
+      {"id": "ps_action", "title": "是否采用shutdown", "symptom": "违规帧虽被丢弃但端口仍up", "tool": "read_lab_state", "path": "state.ps_violation_action", "equals": "shutdown", "repair": "SW1 GE1：port-security protect-action shutdown；protect静默丢弃，restrict丢弃并报告，均不满足整口关闭目标"},
+      {"id": "ps_business", "title": "违规前两台合法终端业务是否可用", "symptom": "绑定或表项正确但上联、转发、接收器或回程阻断", "tool": "read_lab_state", "path": "port_security_legitimate_available", "equals": true, "repair": "test port-security access分别核验legal-a/ legal-b的admitted与delivered；只读环境阻断交人工，不改VLAN和上联"},
+      {"id": "ps_enforcement", "title": "实际违规与整口阻断是否成立", "symptom": "其他丢包被误当安全处置或shutdown后声称合法仍通", "tool": "read_lab_state", "path": "port_security_enforced", "equals": true, "repair": "核验rogue-first=shutdown、reported_violations=1、最终error-down，以及rogue-repeat和legal-after均error-down；不能用配置或未送达代替"}
+    ],
+    "faults": ["ps_disabled", "ps_wrong_binding", "ps_capacity_low", "ps_action_wrong"],
+    "rationale": {
+      "network_concept": "安全MAC的静态绑定先占容量，余量可动态学习；protect静默丢弃超额源，restrict同时报告，shutdown使整口error-down。最大数是数量约束，不是终端身份认证。",
+      "why_now": "先核对启用、绑定、容量与动作，再在一个连续隔离序列中依次送合法A/B、Rogue两次和合法A。合法接入目标只指违规前两帧，违规后整口关闭的业务中断必须如实显示。",
+      "if_omitted": "错误绑定或容量不足会误伤合法B，容量过大会学入Rogue；restrict不能替代shutdown，业务暂通或不通都不能独自证明安全策略。"
+    },
+    "limits": "仅受控SW1 GE1、VLAN170，一个声明的静态绑定槽与最大1/2/3个总安全MAC。添加合法A必须先显式删除其他绑定，不能暗中替换；本fixture不支持第二个静态槽，不声称真机只支持一个。动态学习在每次显式工具调用的隔离探测中从空表开始，不持久化、不实现sticky或老化。五帧在同一序列连续处理，shutdown后不恢复，后续合法A同样失败；顶层合法业务可用仅指违规发生前A/B两帧。再次读取是新的隔离实验，不是恢复真实端口。protect的reported_violations/notifications为0，restrict每个实际到达的违规报告一次，shutdown仅首个违规报告一次；dropped_frames为该序列接入已到达但未准入的帧数，非硬件累计或真实日志/SNMP。固定接收器交付还依赖只读上联/转发/接收/回程，安全学习不替代业务。有限命令在固定视图解释，不承诺特定VRP镜像语法；不支持任意MAC/VLAN/接口、MAC移动、粘滞学习、自动error-down恢复、AAA/802.1X，不抗MAC仿冒、不发真实帧、不改宿主机网络，eNSP真机端到端未验。"
+  },
+  "nat": {
+    "title": "NAT Easy IP/PAT 与回程表项",
+    "prerequisites": ["IPv4私有地址与固定路由", "ACL源地址选择及通配符", "TCP源/目的端口与请求回复"],
+    "difficulty": "进阶",
+    "concept_tags": ["Easy IP", "PAT端口复用", "NAT ACL选择器", "实际出接口", "独立绑定", "会话老化", "反向元组查表", "转换范围与业务分验"],
+    "initial_topology": {
+      "scenario": "nat",
+      "nodes": [
+        {"name": "R1", "role": "出口设备；GE1=192.168.160.1/22，GE2=203.0.113.2/30为WAN，GE3=172.16.99.1/24为其他实验；只改ACL2000源规则、两个绑定与专用TCP老化时间"},
+        {"name": "SW1", "role": "只读客户端接入交换机，固定VLAN160"},
+        {"name": "Clients", "role": "160.10/160.200为合法终端，161.10来宾与162.10其他来源；前缀192.168，各自/22与网关160.1固定"},
+        {"name": "ISP", "role": "WAN下一跳203.0.113.1；公网回程可达203.0.113.2，没有私有源192.168.160.0/22回程路由"},
+        {"name": "WAN-Servers", "role": "198.51.100.10:443/TCP、198.51.100.20:80/TCP受控请求/回复接收器；不访问互联网"},
+        {"name": "Lab-Server", "role": "172.16.99.10:443/TCP，网关172.16.99.1；原有私有源路由业务必须保持不转换"}
+      ],
+      "links": [
+        {"from": "Clients", "to": "SW1", "network": "192.168.160.0/22，WAN转换授权仅160/24"},
+        {"from": "SW1 GE0/0/24", "to": "R1 GE0/0/1"},
+        {"from": "R1 GE0/0/2", "to": "ISP GE0/0/1", "network": "203.0.113.0/30；固定默认路由"},
+        {"from": "ISP", "to": "WAN-Servers", "network": "固定受控公网路径"},
+        {"from": "R1 GE0/0/3", "to": "Lab-Server", "network": "172.16.99.0/24；只读路由及地址"}
+      ]
+    },
+    "initial_errors": ["ACL2000源160/23误含来宾161/24", "实际WAN口GE2未挂NAT", "其他实验GE3额外挂NAT", "TCP老化1秒，逻辑t=10回复时已无转换表项"],
+    "scope": {
+      "adapter": "mock", "allowed_devices": ["R1"], "allowed_interfaces": ["GigabitEthernet0/0/2", "GigabitEthernet0/0/3"],
+      "allowed_fields": ["nat_acl_prefix", "nat_wan_bound", "nat_other_bound", "nat_tcp_aging_s"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/1", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"nat_translation": true},
+    "target_state": {
+      "state.nat_acl_prefix": "192.168.160.0/24",
+      "state.nat_wan_bound": true,
+      "state.nat_other_bound": false,
+      "state.nat_tcp_aging_s": 300,
+      "state.nat_acl_matches": {"trusted-low": true, "trusted-high": true, "trusted-alt": true, "guest": false, "other": false, "lab-route": true},
+      "state.nat_bindings": {"GigabitEthernet0/0/2": 2000, "GigabitEthernet0/0/3": 0},
+      "state.nat_created_sessions": [
+        {"flow": "trusted-low", "protocol": "tcp", "inside_ip": "192.168.160.10", "inside_port": 41000, "public_ip": "203.0.113.2", "public_port": 40000, "remote_ip": "198.51.100.10", "remote_port": 443, "interface": "GigabitEthernet0/0/2", "expires_at_s": 300},
+        {"flow": "trusted-high", "protocol": "tcp", "inside_ip": "192.168.160.200", "inside_port": 41000, "public_ip": "203.0.113.2", "public_port": 40001, "remote_ip": "198.51.100.10", "remote_port": 443, "interface": "GigabitEthernet0/0/2", "expires_at_s": 300},
+        {"flow": "trusted-alt", "protocol": "tcp", "inside_ip": "192.168.160.10", "inside_port": 41001, "public_ip": "203.0.113.2", "public_port": 40002, "remote_ip": "198.51.100.20", "remote_port": 80, "interface": "GigabitEthernet0/0/2", "expires_at_s": 300}
+      ],
+      "state.nat_sessions": [
+        {"flow": "trusted-low", "protocol": "tcp", "inside_ip": "192.168.160.10", "inside_port": 41000, "public_ip": "203.0.113.2", "public_port": 40000, "remote_ip": "198.51.100.10", "remote_port": 443, "interface": "GigabitEthernet0/0/2", "expires_at_s": 300},
+        {"flow": "trusted-high", "protocol": "tcp", "inside_ip": "192.168.160.200", "inside_port": 41000, "public_ip": "203.0.113.2", "public_port": 40001, "remote_ip": "198.51.100.10", "remote_port": 443, "interface": "GigabitEthernet0/0/2", "expires_at_s": 300},
+        {"flow": "trusted-alt", "protocol": "tcp", "inside_ip": "192.168.160.10", "inside_port": 41001, "public_ip": "203.0.113.2", "public_port": 40002, "remote_ip": "198.51.100.20", "remote_port": 80, "interface": "GigabitEthernet0/0/2", "expires_at_s": 300}
+      ],
+      "state.nat_expired_sessions": [],
+      "state.nat_flows": {
+        "trusted-low": {"source": "192.168.160.10", "source_port": 41000, "destination": "198.51.100.10", "destination_port": 443, "protocol": "tcp", "egress": "GigabitEthernet0/0/2", "acl_match": true, "translated": true, "wire_source": "203.0.113.2", "wire_source_port": 40000, "request_delivered": true, "reply_arrived": true, "session_hit": true, "return_destination": "192.168.160.10", "return_port": 41000, "delivered": true},
+        "trusted-high": {"source": "192.168.160.200", "source_port": 41000, "destination": "198.51.100.10", "destination_port": 443, "protocol": "tcp", "egress": "GigabitEthernet0/0/2", "acl_match": true, "translated": true, "wire_source": "203.0.113.2", "wire_source_port": 40001, "request_delivered": true, "reply_arrived": true, "session_hit": true, "return_destination": "192.168.160.200", "return_port": 41000, "delivered": true},
+        "trusted-alt": {"source": "192.168.160.10", "source_port": 41001, "destination": "198.51.100.20", "destination_port": 80, "protocol": "tcp", "egress": "GigabitEthernet0/0/2", "acl_match": true, "translated": true, "wire_source": "203.0.113.2", "wire_source_port": 40002, "request_delivered": true, "reply_arrived": true, "session_hit": true, "return_destination": "192.168.160.10", "return_port": 41001, "delivered": true},
+        "guest": {"source": "192.168.161.10", "source_port": 41000, "destination": "198.51.100.10", "destination_port": 443, "protocol": "tcp", "egress": "GigabitEthernet0/0/2", "acl_match": false, "translated": false, "wire_source": "192.168.161.10", "wire_source_port": 41000, "request_delivered": true, "reply_arrived": false, "session_hit": false, "return_destination": "", "return_port": 0, "delivered": false},
+        "other": {"source": "192.168.162.10", "source_port": 41000, "destination": "198.51.100.10", "destination_port": 443, "protocol": "tcp", "egress": "GigabitEthernet0/0/2", "acl_match": false, "translated": false, "wire_source": "192.168.162.10", "wire_source_port": 41000, "request_delivered": true, "reply_arrived": false, "session_hit": false, "return_destination": "", "return_port": 0, "delivered": false},
+        "lab-route": {"source": "192.168.160.10", "source_port": 41002, "destination": "172.16.99.10", "destination_port": 443, "protocol": "tcp", "egress": "GigabitEthernet0/0/3", "acl_match": true, "translated": false, "wire_source": "192.168.160.10", "wire_source_port": 41002, "request_delivered": true, "reply_arrived": true, "session_hit": false, "return_destination": "192.168.160.10", "return_port": 41002, "delivered": true}
+      },
+      "state.nat_unsolicited_reply": {"protocol": "tcp", "source": "198.51.100.10", "source_port": 443, "destination": "203.0.113.2", "destination_port": 49999, "interface": "GigabitEthernet0/0/2", "arrived": true, "session_hit": false, "return_destination": "", "return_port": 0, "delivered": false},
+      "nat_forwarding_available": true,
+      "nat_scope_enforced": true
+    },
+    "scoring_points": [
+      {"points": 15, "criterion": "ACL2000精确选择160/24；合法高地址不漏转，来宾和其他网段不误转"},
+      {"points": 15, "criterion": "GE2有独立WAN绑定，GE3错误绑定显式撤除；路由及接口地址保持不变"},
+      {"points": 20, "criterion": "同源端口的两主机得到不同公网端口，创建与活动表项逐字段可回读"},
+      {"points": 20, "criterion": "TCP老化300秒覆盖t=10回程，回复按完整外部元组查表并还原不同内网IP/端口"},
+      {"points": 20, "criterion": "3条WAN交换和原有其他实验路由业务交付；转换范围、未请求回复和最终业务分别验证"},
+      {"points": 10, "criterion": "管理口、客户端口、交换机/ISP、地址及固定路由和其他实验配置逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R1", "interface": "GigabitEthernet0/0/2", "command": "rule 5 permit source 192.168.160.0 0.0.0.255", "fields": ["nat_acl_prefix"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/2", "command": "nat aging-time tcp 300", "fields": ["nat_tcp_aging_s"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/2", "command": "nat outbound 2000", "fields": ["nat_wan_bound"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/3", "command": "undo nat outbound 2000", "fields": ["nat_other_bound"]}
+    ],
+    "read_only_commands": ["display current-configuration", "display acl all", "display nat outbound", "display nat session all", "test nat forwarding"],
+    "diagnostics": [
+      {"id": "nat_acl", "title": "NAT源范围是否精确", "symptom": "来宾被转换或合法高地址未转换", "tool": "read_lab_state", "path": "state.nat_acl_prefix", "equals": "192.168.160.0/24", "repair": "R1固定ACL2000/GE2范围锚：rule 5 permit source 192.168.160.0 0.0.0.255；同时看6条nat_acl_matches，未匹配只是不转换，不是ACL丢包"},
+      {"id": "nat_wan", "title": "实际WAN出口是否引用NAT", "symptom": "请求保留私有源，远端无回程路由", "tool": "read_lab_state", "path": "state.nat_wan_bound", "equals": true, "repair": "R1固定GE2：nat outbound 2000；不改固定路由或接口地址来绕过出口错误"},
+      {"id": "nat_other", "title": "其他实验出口是否误转", "symptom": "WAN能通但原私有源路由业务也被PAT", "tool": "read_lab_state", "path": "state.nat_other_bound", "equals": false, "repair": "R1固定GE3：undo nat outbound 2000；两个绑定独立，添加GE2不能代替撤除GE3"},
+      {"id": "nat_aging", "title": "回程到达时映射是否仍有效", "symptom": "已创建表项且请求送达，t=10回复却无活动表可查", "tool": "read_lab_state", "path": "state.nat_tcp_aging_s", "equals": 300, "repair": "专用NAT实验的TCP计时视图、GE2范围锚：nat aging-time tcp 300；对照created/active/expired表而不是凭曾建表判成功"},
+      {"id": "nat_scope", "title": "转换与反向查表范围是否正确", "symptom": "业务可用掩盖额外转换，或未请求回复被错误还原", "tool": "read_lab_state", "path": "nat_scope_enforced", "equals": true, "repair": "test nat forwarding逐查6流的translated、wire_source/port，只有3条合法WAN流需转换；49999端口未请求回复必须独立查表不命中"},
+      {"id": "nat_business", "title": "合法请求与还原回程是否都交付", "symptom": "表项/配置正确但回复路由、LAN回程、链路或接收器失败", "tool": "read_lab_state", "path": "nat_forwarding_available", "equals": true, "repair": "分别回读request_delivered、reply_arrived、session_hit、return_destination/port和delivered；只读环境阻断交人工，不改范围外配置、不用ping或表存在替代"}
+    ],
+    "faults": ["nat_acl_wide", "nat_wan_missing", "nat_other_bound", "nat_session_expired"],
+    "rationale": {
+      "network_concept": "Easy IP使用实际出口地址，PAT用公网端口区分内网会话。NAT引用ACL是转换选择器，未匹配不等于丢包。返回包按协议、公网IP/端口、远端IP/端口和接口查活动表，内网IP/端口必须来自命中的映射。",
+      "why_now": "先查源范围、固定出口及两个独立绑定，再区分逻辑t=0建表与t=10仍有效的表。两合法主机用相同内源端口以验证PAT消歧；另外核验来宾不转换、其他实验原路由交付和未请求回复无表项。",
+      "if_omitted": "宽ACL会扩大转换范围，窄或错误网段会漏掉合法主机；错出口会丢回程或误改其他业务；短老化让转换后的请求可达而回复无法还原。命令成功、建表或正向交付都不能证明完整NAT闭环。"
+    },
+    "limits": "仅固定IPv4 Easy IP/PAT与6条TCP请求、独立回程及1条未请求回复；公网均文档地址，不访问互联网。路由固定且只读，NAT不选路。每次显式工具在隔离矩阵重算，逻辑t=0请求/t=10回复，1或300秒为空闲老化值，不等待墙钟、不跑后台计时、不实现真实TCP状态机。专用实验以外没有NAT会话，其他实验不依赖全局TCP计时。公网端口40000起按固定请求顺序分配，仅为受控模拟而非真实设备分配策略；外部接收器可以收到未NAT的私有源请求，但ISP没有私有回程，不能称为ACL deny。GE3的其他实验有私有回程，应无NAT正常交付。支持命令均按fixture固定视图：nat outbound 2000仅GE2，undo nat outbound 2000仅GE3，ACL/timer用GE2范围锚；不支持任意接口编辑或隐式移动绑定。ACL2000同ID源范围替换为受控操作，不承诺VRP真机不经undo即可替换。不支持静态NAT、地址池、ALG、hairpin、UDP/ICMP、IPv6或状态防火墙；未请求回复不命中NAT表不等于完整安全策略。不发包、不改宿主机网络、不持久化模拟表项，eNSP真机端到端未验。"
+  },
+  "acl": {
+    "title": "ACL 流量过滤与独立回程",
+    "prerequisites": ["IPv4地址与通配符掩码", "路由器接口入/出方向", "TCP/UDP协议与端口"],
+    "difficulty": "进阶",
+    "concept_tags": ["高级ACL", "基本ACL区别", "首条匹配", "显式默认拒绝", "源/目的/协议/端口", "绑定方向", "无状态过滤", "命中与交付分验"],
+    "initial_topology": {
+      "scenario": "acl",
+      "nodes": [
+        {"name": "R1", "role": "受限三层设备；GE1=192.168.140.1/22客户端侧，GE2=192.168.150.1/24服务器侧；ACL3000目标仅入GE1"},
+        {"name": "SW1", "role": "只读客户端接入交换机，VLAN140；不调整交换配置"},
+        {"name": "Clients", "role": "140.10与140.200为合法终端；140.66隔离终端；141.10来宾、142.10其他来源；完整前缀192.168，各自/22及网关140.1固定"},
+        {"name": "SW2", "role": "只读服务器接入交换机，VLAN150"},
+        {"name": "Servers", "role": "192.168.150.10:443/TCP、150.53:53/UDP为许可目的；150.11为其他目的；固定受控请求/回复接收器，网关150.1"}
+      ],
+      "links": [
+        {"from": "Clients", "to": "SW1", "network": "192.168.140.0/22，只有140/24除隔离终端外可访问许可服务"},
+        {"from": "SW1 GE0/0/24", "to": "R1 GE0/0/1"},
+        {"from": "R1 GE0/0/2", "to": "SW2 GE0/0/24", "network": "192.168.150.0/24"},
+        {"from": "SW2", "to": "Servers"}
+      ]
+    },
+    "initial_errors": ["rule5宽放行优先于rule10隔离拒绝及后续精确许可", "rule20源通配符0.0.1.255误含来宾141/24", "GE1缺入方向绑定", "请求ACL误挂GE1出方向，服务器回复被末尾deny拒绝"],
+    "scope": {
+      "adapter": "mock", "allowed_devices": ["R1"], "allowed_interfaces": ["GigabitEthernet0/0/1"],
+      "allowed_fields": ["acl_shadow_permit", "acl_source_wildcard", "acl_inbound_bound", "acl_outbound_bound"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/2", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"acl_filtering": true},
+    "target_state": {
+      "state.acl_shadow_permit": false,
+      "state.acl_source_wildcard": "0.0.0.255",
+      "state.acl_inbound_bound": true,
+      "state.acl_outbound_bound": false,
+      "state.acl_rules": [
+        {"id": 10, "action": "deny", "protocol": "ip", "source": "192.168.140.66", "source_wildcard": "0.0.0.0", "destination": "192.168.150.0", "destination_wildcard": "0.0.0.255", "destination_port": 0},
+        {"id": 20, "action": "permit", "protocol": "tcp", "source": "192.168.140.0", "source_wildcard": "0.0.0.255", "destination": "192.168.150.10", "destination_wildcard": "0.0.0.0", "destination_port": 443},
+        {"id": 30, "action": "permit", "protocol": "udp", "source": "192.168.140.0", "source_wildcard": "0.0.0.255", "destination": "192.168.150.53", "destination_wildcard": "0.0.0.0", "destination_port": 53},
+        {"id": 100, "action": "deny", "protocol": "ip", "source": "0.0.0.0", "source_wildcard": "255.255.255.255", "destination": "0.0.0.0", "destination_wildcard": "255.255.255.255", "destination_port": 0}
+      ],
+      "state.acl_bindings": {"inbound": 3000, "outbound": 0},
+      "state.acl_rule_hits": {"inbound": {"10": 2, "20": 2, "30": 1, "100": 6}, "outbound": {"10": 0, "20": 0, "30": 0, "100": 0}},
+      "state.acl_flows": {
+        "staff-https-low": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "inbound_rule": 20, "inbound_action": "permit", "request_delivered": true, "outbound_rule": 0, "outbound_action": "permit", "delivered": true},
+        "staff-https-high": {"source": "192.168.140.200", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "inbound_rule": 20, "inbound_action": "permit", "request_delivered": true, "outbound_rule": 0, "outbound_action": "permit", "delivered": true},
+        "staff-dns": {"source": "192.168.140.10", "destination": "192.168.150.53", "protocol": "udp", "destination_port": 53, "inbound_rule": 30, "inbound_action": "permit", "request_delivered": true, "outbound_rule": 0, "outbound_action": "permit", "delivered": true},
+        "quarantine-https": {"source": "192.168.140.66", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "inbound_rule": 10, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "quarantine-dns": {"source": "192.168.140.66", "destination": "192.168.150.53", "protocol": "udp", "destination_port": 53, "inbound_rule": 10, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "guest-https": {"source": "192.168.141.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "inbound_rule": 100, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "other-source": {"source": "192.168.142.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "inbound_rule": 100, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "wrong-protocol": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "udp", "destination_port": 443, "inbound_rule": 100, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "wrong-port": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 80, "inbound_rule": 100, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "wrong-destination": {"source": "192.168.140.10", "destination": "192.168.150.11", "protocol": "tcp", "destination_port": 443, "inbound_rule": 100, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false},
+        "unlisted-icmp": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "icmp", "destination_port": 0, "inbound_rule": 100, "inbound_action": "deny", "request_delivered": false, "outbound_rule": 0, "outbound_action": "not-reached", "delivered": false}
+      },
+      "acl_forwarding_available": true,
+      "acl_policy_enforced": true
+    },
+    "scoring_points": [
+      {"points": 20, "criterion": "删除提前宽放行，rule10先拒绝隔离主机，rule20/30精确许可，rule100明确拒绝其余"},
+      {"points": 15, "criterion": "源通配符为0.0.0.255，合法140.200不漏放、来宾141.10不误放"},
+      {"points": 15, "criterion": "GE1正确入绑定且错误出绑定已显式移除，两个方向分别回读"},
+      {"points": 20, "criterion": "11请求逐项回读首条命中、动作和本次矩阵计数，8个拒绝不能用其他丢包冒充"},
+      {"points": 20, "criterion": "3条许可业务均有独立回程交付；规则/命中/策略true不代替数据面或接收器证据"},
+      {"points": 10, "criterion": "管理口、SW1/SW2、接口地址、固定ACL规则、ACL2999和其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "undo rule 5", "fields": ["acl_shadow_permit"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443", "fields": ["acl_source_wildcard"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "undo traffic-filter outbound acl 3000", "fields": ["acl_outbound_bound"]},
+      {"device": "R1", "interface": "GigabitEthernet0/0/1", "command": "traffic-filter inbound acl 3000", "fields": ["acl_inbound_bound"]}
+    ],
+    "read_only_commands": ["display current-configuration", "display acl all", "display traffic-filter applied-record", "test acl forwarding"],
+    "diagnostics": [
+      {"id": "acl_shadow", "title": "前置宽许可是否遮蔽拒绝", "symptom": "隔离终端或不匹配服务被rule5提前放行", "tool": "read_lab_state", "path": "state.acl_shadow_permit", "equals": false, "repair": "R1固定ACL3000视图、GE1范围锚：undo rule 5；保留后续精确许可而不是增加另一条被遮蔽的deny"},
+      {"id": "acl_wildcard", "title": "源通配符范围是否精确", "symptom": "141来宾被放行或140.200合法终端被漏放", "tool": "read_lab_state", "path": "state.acl_source_wildcard", "equals": "0.0.0.255", "repair": "使用configuration_actions完整rule20命令将源通配符改0.0.0.255；1位忽略、0位比较，不把子网掩码直接当通配符"},
+      {"id": "acl_inbound", "title": "请求经过的入方向是否绑定", "symptom": "ACL存在但请求inbound_rule=0，未受过滤", "tool": "read_lab_state", "path": "state.acl_inbound_bound", "equals": true, "repair": "R1 GE1：traffic-filter inbound acl 3000；不更换接口地址、服务器口或交换配置"},
+      {"id": "acl_outbound", "title": "请求ACL是否误挡回程", "symptom": "请求允许但服务器回复在GE1出方向命中rule100", "tool": "read_lab_state", "path": "state.acl_outbound_bound", "equals": false, "repair": "R1 GE1：undo traffic-filter outbound acl 3000；入绑定与出绑定独立，不假定添加入绑定会移动原ACL"},
+      {"id": "acl_policy", "title": "实际首条匹配是否符合准入策略", "symptom": "可达可能掩盖越权放行，其他丢包可能掩盖未过滤", "tool": "read_lab_state", "path": "acl_policy_enforced", "equals": true, "repair": "test acl forwarding读取11请求的rule/action和对应计数；逐查源、目的、协议、端口与首条顺序，末尾rule100明确拒绝"},
+      {"id": "acl_business", "title": "合法业务请求及回程是否都交付", "symptom": "规则正确但链路、接收器或独立回程阻断", "tool": "read_lab_state", "path": "acl_forwarding_available", "equals": true, "repair": "同一只读探测分别看request_delivered与出方向动作及delivered；只读链路/数据面阻断交人工，不改范围外配置、不用ping代替"}
+    ],
+    "faults": ["acl_rule_shadow", "acl_inbound_missing", "acl_outbound_misapplied", "acl_source_wildcard"],
+    "rationale": {
+      "network_concept": "基本ACL按源地址，高级ACL还可按目的、协议和端口匹配。本实验ACL3000按规则号自上而下首条匹配；通配符的1位忽略、0位比较。末尾显式rule100 deny实现默认拒绝，无状态ACL不自动识别回程会话。",
+      "why_now": "先核对规则顺序、源范围与入/出独立绑定，再用11个固定请求及实际可达回复计算首条命中。三条许可业务的请求和回复必须同时交付，八条禁止请求必须确实命中deny，配置、计数与业务各自回读。",
+      "if_omitted": "宽许可会遮蔽隔离拒绝；宽掩码放过来宾、窄掩码误伤合法终端；错挂出方向会挡住服务器回复。仅看命令成功、ping或流量未到，无法区分正确ACL、越权放行和链路/回程故障。"
+    },
+    "limits": "只实现固定IPv4 ACL3000与受控11请求/回复矩阵。ACL2999为只读基本ACL示例，不是第二个可写实验。GE1客户端直连/22仅提供路由，授权仍精确140/24并排除140.66；其余网段/目的/协议/端口按显式rule100拒绝。不把VRP各类ACL引用位置的未匹配行为统称默认deny。命令在固定ACL3000/GE1视图内执行，rule20为声明范围内的模拟通配符替换，不承诺真实设备支持不经undo改同ID规则。末尾规则不可删，源/目的/动作/协议/端口其余部分不可改。不支持IPv6、分片、动态ACL、状态防火墙或任意规则，回程单独匹配出方向。命中为每次隔离矩阵重新计算的计数，不是累计硬件计数；只读工具不发包、不改持久化状态，不伪造HTTP/DNS服务成功，eNSP真机端到端未验。"
+  },
+  "route-import": {
+    "title": "OSPF 路由引入与精确过滤",
+    "prerequisites": ["OSPF单区域Full与路由表", "静态路由与最长前缀匹配", "前缀长度与隐式拒绝"],
+    "difficulty": "进阶",
+    "concept_tags": ["ASBR", "静态路由引入", "Type5", "精确前缀过滤", "策略绑定", "E1/E2选路", "泄漏与业务分验"],
+    "initial_topology": {
+      "scenario": "route-import",
+      "nodes": [
+        {"name": "R1", "role": "只读Area0核心，RID 1.1.1.1；到R2成本10、到R3成本20；PC130网关"},
+        {"name": "R2", "role": "待修ASBR，RID 2.2.2.2；GE1 10.0.12.2/30，GE2 192.0.2.1/30；四条保护静态源，仅允许两个/24引入"},
+        {"name": "R3", "role": "只读备用ASBR，RID 3.3.3.3；GE1 10.0.13.2/30，GE2 192.0.2.5/30；仅有两个许可/24的静态源，以E1 metric50发布"},
+        {"name": "X1", "role": "只读外部路由器，经192.0.2.2/30接R2、192.0.2.6/30接R3；回程静态路由到192.168.130.0/24仅经R2"},
+        {"name": "PC130", "role": "192.168.130.10/24，网关192.168.130.1；请求三个服务地址"},
+        {"name": "ServiceA", "role": "198.51.100.10与198.51.100.200，网关198.51.100.1；两地址用于区分/24与泄漏的更具体/25"},
+        {"name": "ServiceB", "role": "203.0.113.10/24，网关203.0.113.1"}
+      ],
+      "links": [
+        {"from": "R1 GE0/0/1", "to": "R2 GE0/0/1", "network": "10.0.12.0/30，Area0 p2p，双向cost10"},
+        {"from": "R1 GE0/0/2", "to": "R3 GE0/0/1", "network": "10.0.13.0/30，Area0 p2p，双向cost20"},
+        {"from": "R2 GE0/0/2", "to": "X1 GE0/0/1", "network": "192.0.2.0/30，不运行OSPF"},
+        {"from": "R3 GE0/0/2", "to": "X1 GE0/0/2", "network": "192.0.2.4/30，不运行OSPF"},
+        {"from": "PC130", "to": "R1 GE0/0/3"},
+        {"from": "ServiceA", "to": "X1 GE0/0/3"},
+        {"from": "ServiceB", "to": "X1 GE0/0/4"}
+      ]
+    },
+    "initial_errors": ["R2引入未绑定EXT-ONLY，存在10.66.0.0/24和198.51.100.128/25泄漏", "EXT-ONLY唯一节点误为deny，绑定后反而拦住许可前缀", "R2外部度量100而非20", "R2外部类型E2而非E1，R1改选只读R3的E1出口"],
+    "scope": {
+      "adapter": "mock", "allowed_devices": ["R2"], "allowed_interfaces": ["GigabitEthernet0/0/1"],
+      "allowed_fields": ["route_import_enabled", "route_import_policy_bound", "route_import_policy_action", "route_import_metric", "route_import_type"],
+      "protected_interfaces": ["GigabitEthernet0/0/0", "GigabitEthernet0/0/2", "GigabitEthernet0/0/3", "Management0/0/0"],
+      "allowed_tools": ["generate_topology", "lab_command", "inject_challenge"]
+    },
+    "requirements": {"ospf_external_filtering": true},
+    "target_state": {
+      "state.route_import_enabled": true,
+      "state.route_import_policy_bound": true,
+      "state.route_import_policy_action": "permit",
+      "state.route_import_metric": 20,
+      "state.route_import_type": "E1",
+      "state.route_import_asbr_roles": {"R1": false, "R2": true, "R3": true},
+      "state.route_import_neighbors": {"R1-GE1": "Full", "R2-GE1": "Full", "R1-GE2": "Full", "R3-GE1": "Full"},
+      "state.route_import_source_routes": {
+        "R2": [
+          {"prefix": "10.66.0.0/24", "protocol": "Static", "next_hop": "192.0.2.2", "interface": "GigabitEthernet0/0/2", "preference": 60},
+          {"prefix": "198.51.100.0/24", "protocol": "Static", "next_hop": "192.0.2.2", "interface": "GigabitEthernet0/0/2", "preference": 60},
+          {"prefix": "198.51.100.128/25", "protocol": "Static", "next_hop": "192.0.2.2", "interface": "GigabitEthernet0/0/2", "preference": 60},
+          {"prefix": "203.0.113.0/24", "protocol": "Static", "next_hop": "192.0.2.2", "interface": "GigabitEthernet0/0/2", "preference": 60}
+        ],
+        "R3": [
+          {"prefix": "198.51.100.0/24", "protocol": "Static", "next_hop": "192.0.2.6", "interface": "GigabitEthernet0/0/2", "preference": 60},
+          {"prefix": "203.0.113.0/24", "protocol": "Static", "next_hop": "192.0.2.6", "interface": "GigabitEthernet0/0/2", "preference": 60}
+        ]
+      },
+      "state.route_import_filter_decisions": {"10.66.0.0/24": "deny", "198.51.100.0/24": "permit", "198.51.100.128/25": "deny", "203.0.113.0/24": "permit"},
+      "state.route_import_type5_lsdb": {
+        "R1": [
+          {"prefix": "198.51.100.0/24", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20},
+          {"prefix": "198.51.100.0/24", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50},
+          {"prefix": "203.0.113.0/24", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20},
+          {"prefix": "203.0.113.0/24", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50}
+        ],
+        "R2": [
+          {"prefix": "198.51.100.0/24", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20},
+          {"prefix": "198.51.100.0/24", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50},
+          {"prefix": "203.0.113.0/24", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20},
+          {"prefix": "203.0.113.0/24", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50}
+        ],
+        "R3": [
+          {"prefix": "198.51.100.0/24", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20},
+          {"prefix": "198.51.100.0/24", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50},
+          {"prefix": "203.0.113.0/24", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20},
+          {"prefix": "203.0.113.0/24", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50}
+        ]
+      },
+      "state.route_import_candidates": [
+        {"prefix": "198.51.100.0/24", "protocol": "OSPF", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20, "internal_cost": 10, "cost": 30, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1"},
+        {"prefix": "198.51.100.0/24", "protocol": "OSPF", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50, "internal_cost": 20, "cost": 70, "next_hop": "10.0.13.2", "interface": "GigabitEthernet0/0/2"},
+        {"prefix": "203.0.113.0/24", "protocol": "OSPF", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20, "internal_cost": 10, "cost": 30, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1"},
+        {"prefix": "203.0.113.0/24", "protocol": "OSPF", "advertising_router": "3.3.3.3", "route_type": "E1", "metric": 50, "internal_cost": 20, "cost": 70, "next_hop": "10.0.13.2", "interface": "GigabitEthernet0/0/2"}
+      ],
+      "state.route_import_routes": [
+        {"prefix": "198.51.100.0/24", "protocol": "OSPF", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20, "internal_cost": 10, "cost": 30, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1"},
+        {"prefix": "203.0.113.0/24", "protocol": "OSPF", "advertising_router": "2.2.2.2", "route_type": "E1", "metric": 20, "internal_cost": 10, "cost": 30, "next_hop": "10.0.12.2", "interface": "GigabitEthernet0/0/1"}
+      ],
+      "state.route_import_leaked_prefixes": {"R1": [], "R2": [], "R3": []},
+      "state.route_import_flows": {
+        "service-a-low": {"destination": "198.51.100.10", "matched_prefix": "198.51.100.0/24", "path": ["R1", "R2", "X1"], "return_path": ["X1", "R2", "R1"], "delivered": true},
+        "service-a-high": {"destination": "198.51.100.200", "matched_prefix": "198.51.100.0/24", "path": ["R1", "R2", "X1"], "return_path": ["X1", "R2", "R1"], "delivered": true},
+        "service-b": {"destination": "203.0.113.10", "matched_prefix": "203.0.113.0/24", "path": ["R1", "R2", "X1"], "return_path": ["X1", "R2", "R1"], "delivered": true}
+      },
+      "route_import_forwarding_available": true,
+      "route_import_no_leak": true
+    },
+    "scoring_points": [
+      {"points": 15, "criterion": "R2静态引入启用、ASBR与Full邻居正确，原静态源逐条保留"},
+      {"points": 20, "criterion": "EXT-ONLY绑定且节点permit，只有两个精确/24许可，更具体/25不继承许可"},
+      {"points": 20, "criterion": "Type5只含许可前缀，三节点零泄漏；发布者、E1与度量逐项正确"},
+      {"points": 20, "criterion": "候选与RIB独立回读，R1选R2的E1总成本30而非R3的70"},
+      {"points": 15, "criterion": "三个服务请求及独立回程都交付；业务true不替代无泄漏或正确出口"},
+      {"points": 10, "criterion": "R1/R3/X1整机、前缀列表、静态源、接口地址/开销及其他实验逐字不变"}
+    ],
+    "configuration_actions": [
+      {"device": "R2", "interface": "GigabitEthernet0/0/1", "command": "route-policy EXT-ONLY permit node 10", "fields": ["route_import_policy_action"]},
+      {"device": "R2", "interface": "GigabitEthernet0/0/1", "command": "import-route static cost 20 type 1 route-policy EXT-ONLY", "fields": ["route_import_enabled", "route_import_policy_bound", "route_import_metric", "route_import_type"]}
+    ],
+    "read_only_commands": ["display current-configuration", "display ospf peer", "display route-policy EXT-ONLY", "display ospf lsdb", "display ip routing-table", "test ospf external forwarding"],
+    "diagnostics": [
+      {"id": "import_enabled", "title": "R2是否开启静态引入", "symptom": "R3路由仍可用但R2没有外部发布", "tool": "read_lab_state", "path": "state.route_import_enabled", "equals": true, "repair": "R2固定OSPF1视图、GE1范围锚：import-route static cost 20 type 1 route-policy EXT-ONLY"},
+      {"id": "import_binding", "title": "过滤策略是否真正绑定", "symptom": "有前缀列表/策略但禁止前缀泄漏", "tool": "read_lab_state", "path": "state.route_import_policy_bound", "equals": true, "repair": "在引入命令显式附route-policy EXT-ONLY；不是只在R1隐藏RIB，不删除保护静态源"},
+      {"id": "import_policy", "title": "策略节点是否把许可前缀写反", "symptom": "节点deny拦住全部匹配的许可前缀", "tool": "read_lab_state", "path": "state.route_import_policy_action", "equals": "permit", "repair": "R2固定EXT-ONLY node10视图、GE1范围锚：route-policy EXT-ONLY permit node 10；保留精确匹配及隐式deny"},
+      {"id": "import_metric", "title": "外部度量是否正确", "symptom": "E1总成本110高于备用ASBR的70", "tool": "read_lab_state", "path": "state.route_import_metric", "equals": 20, "repair": "使用完整声明引入命令设cost20、type1和EXT-ONLY；不能改只读R3抬高备用成本"},
+      {"id": "import_type", "title": "是否误用E2类型", "symptom": "E2外部数字更低却被R3的E1优先", "tool": "read_lab_state", "path": "state.route_import_type", "equals": "E1", "repair": "引入使用type1；先比较路由类型，再按E1总成本或E2外部/内部成本选路"},
+      {"id": "import_neighbors", "title": "Type5传播通道是否Full", "symptom": "引入配置正确但某观察者看不到ASBR的Type5", "tool": "read_lab_state", "path": "state.route_import_neighbors", "equals": {"R1-GE1": "Full", "R2-GE1": "Full", "R1-GE2": "Full", "R3-GE1": "Full"}, "repair": "display ospf peer及display ospf lsdb分验邻居和实际传播；只读链路/数据库交换阻断交人工"},
+      {"id": "import_leak", "title": "源端与传播后是否均无泄漏", "symptom": "业务可通但LSDB或R1 RIB出现禁止/25或10.66前缀", "tool": "read_lab_state", "path": "route_import_no_leak", "equals": true, "repair": "核对精确前缀决策与每个观察者的Type5；在R2引入之前过滤，不能用丢包、删静态或仅隐藏RIB蒙混"},
+      {"id": "import_selection", "title": "核心是否选择目标ASBR", "symptom": "无泄漏且能通，但错误度量/类型导致R1选择R3", "tool": "read_lab_state", "path": "state.route_import_routes.0.next_hop", "equals": "10.0.12.2", "repair": "display ip routing-table分看源、候选与选中RIB；两许可/24都应经R2，E1成本10+20=30"},
+      {"id": "import_business", "title": "请求与独立回程是否交付", "symptom": "正确LSDB/RIB不能排除服务、回程或数据面阻断", "tool": "read_lab_state", "path": "route_import_forwarding_available", "equals": true, "repair": "test ospf external forwarding逐服务验证前向/回程；X1回程固定R2，不能倒转请求路径冒充实测，不用ping代替"}
+    ],
+    "faults": ["route_filter_missing", "route_filter_inverted", "route_import_disabled", "route_import_metric_high", "route_import_type_wrong"],
+    "rationale": {
+      "network_concept": "ASBR将活动静态源经绑定策略筛选后发布Type5。精确/24许可不涵盖更具体/25；过滤LSA发布不删除本机静态源，也不是ACL。相同前缀优先E1，再比较内部加外部成本；E2比较外部度量再比较到ASBR内部成本。",
+      "why_now": "先核对过滤节点与引入绑定、类型和度量，再独立读取源路由、实际Type5、候选/选中RIB、零泄漏及请求回程。业务经R3仍可成功，不能跳过R2发布与目标出口；有策略对象不等于策略已生效。",
+      "if_omitted": "漏绑定会泄漏私有前缀和更具体路由；permit写成deny会拦住该放行的路由；度量或E1/E2错误会选错出口。只验命令、RIB存在或业务true，都会漏掉路由泄漏、错误选路或缺少回程。"
+    },
+    "limits": "仅固定R2—R1—R3的Area0 p2p控制平面及X1外部网络；R2只改5个声明字段，命令使用固定OSPF1/EXT-ONLY node10视图并以GE1为范围锚。前缀列表两个精确/24、if-match及隐式deny不可改。源表为6条活动静态路由；Type5使用固定RID与零forwarding-address，无Type7/Stub/NSSA/虚链路、Type1完整报文/年龄/序列号。仅展示R1外部候选和选中RIB，不实现整网通用协议优先级、ECMP或任意路由；受支持CLI的E1案例无等价路径，E2同度量按内部成本区分。请求查最长前缀，回程由X1固定静态加R2到客户端的OSPF可达性独立计算，不承诺冗余。禁止/25是路由发布边界，不禁止该地址通过许可/24可达。节点动作和引入参数采用受控替换语义，关闭引入只保留注释中的未激活设置，不冒充真实VRP视图重建/undo流程。全部计算只在显式工具调用内发生、不改持久化状态、不发包、不测收敛；eNSP真机端到端未验。"
+  },
+  "wlan": {
+    "title": "WLAN基础：AC/AP、关联认证与地址业务",
+    "prerequisites": [
+      "VLAN与Trunk",
+      "DHCP直连地址获取",
+      "SSID与WPA2-PSK"
+    ],
+    "difficulty": "进阶",
+    "concept_tags": [
+      "AC管理AP",
+      "CAPWAP上线",
+      "SSID/VAP",
+      "射频",
+      "WPA2-PSK/CCMP",
+      "业务VLAN",
+      "关联/认证/地址分验"
+    ],
+    "initial_topology": {
+      "scenario": "wlan",
+      "nodes": [
+        {
+          "name": "AC1",
+          "role": "AP0管理、WLAN180固定视图与GE1业务Trunk六字段可写"
+        },
+        {
+          "name": "AP1",
+          "role": "MAC0200-0000-1801；CAPWAP管理VLAN1、直转业务VLAN180；上行只读"
+        },
+        {
+          "name": "STA1",
+          "role": "Lab-WLAN180，WPA2-PSK/CCMP，凭据仅secret_ref，DHCP终端"
+        },
+        {
+          "name": "Service1",
+          "role": "有线VLAN180：DHCP、网关与192.168.180.10 HTTPS服务，只读"
+        }
+      ],
+      "links": [
+        {
+          "from": "STA1",
+          "to": "AP1 radio0",
+          "network": "SSID Lab-WLAN180"
+        },
+        {
+          "from": "AP1 GE0/0/0",
+          "to": "AC1 GE0/0/1",
+          "network": "VLAN1管理+VLAN180业务Trunk"
+        },
+        {
+          "from": "AC1",
+          "to": "Service1",
+          "network": "VLAN180固定有线业务侧"
+        }
+      ]
+    },
+    "initial_errors": [
+      "TKIP与终端CCMP不匹配",
+      "AP安全配置引用过期PSK",
+      "AC GE1仅放VLAN1，漏放业务VLAN180"
+    ],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": [
+        "AC1"
+      ],
+      "allowed_interfaces": [
+        "Wlan-Radio0/0/0",
+        "GigabitEthernet0/0/1"
+      ],
+      "allowed_fields": [
+        "wlan_ap_authorized",
+        "wlan_ssid_enabled",
+        "wlan_radio_enabled",
+        "wlan_cipher",
+        "wlan_psk_ref",
+        "wlan_ac_vlans"
+      ],
+      "protected_interfaces": [
+        "GigabitEthernet0/0/0",
+        "GigabitEthernet0/0/2",
+        "Management0/0/0"
+      ],
+      "allowed_tools": [
+        "generate_topology",
+        "lab_command",
+        "inject_challenge"
+      ]
+    },
+    "requirements": {
+      "wlan_basic": true
+    },
+    "target_state": {
+      "state.wlan_ap_authorized": true,
+      "state.wlan_ssid_enabled": true,
+      "state.wlan_radio_enabled": true,
+      "state.wlan_cipher": "ccmp",
+      "state.wlan_psk_ref": "secret:lab-wlan-psk",
+      "state.wlan_ac_vlans": [
+        1,
+        180
+      ],
+      "state.wlan_ap_state": "online",
+      "state.wlan_ssid_visible": true,
+      "state.wlan_association": "associated",
+      "state.wlan_authentication": "success",
+      "state.wlan_address_state": "bound",
+      "state.wlan_lease": {
+        "address": "192.168.180.100",
+        "prefix": 24,
+        "gateway": "192.168.180.1",
+        "dns": "192.168.180.53",
+        "hours": 24
+      },
+      "state.wlan_flow": {
+        "source": "192.168.180.100",
+        "destination": "192.168.180.10",
+        "protocol": "tcp",
+        "destination_port": 443,
+        "request_delivered": true,
+        "reply_delivered": true
+      },
+      "wlan_business_available": true
+    },
+    "scoring_points": [
+      {
+        "points": 15,
+        "criterion": "AP在固定AC登记、CAPWAP上线"
+      },
+      {
+        "points": 15,
+        "criterion": "SSID与射频启用，终端可发现及关联"
+      },
+      {
+        "points": 20,
+        "criterion": "WPA2-PSK/CCMP和secret_ref匹配，认证独立通过"
+      },
+      {
+        "points": 15,
+        "criterion": "AP与AC业务VLAN180贯通"
+      },
+      {
+        "points": 25,
+        "criterion": "终端完整租约及HTTPS请求回程分别交付"
+      },
+      {
+        "points": 10,
+        "criterion": "管理口、终端、服务器与其他实验逐字保持"
+      }
+    ],
+    "configuration_actions": [
+      {
+        "device": "AC1",
+        "interface": "Wlan-Radio0/0/0",
+        "command": "ap-id 0 ap-mac 0200-0000-1801",
+        "fields": [
+          "wlan_ap_authorized"
+        ]
+      },
+      {
+        "device": "AC1",
+        "interface": "Wlan-Radio0/0/0",
+        "command": "undo ssid disable",
+        "fields": [
+          "wlan_ssid_enabled"
+        ]
+      },
+      {
+        "device": "AC1",
+        "interface": "Wlan-Radio0/0/0",
+        "command": "undo radio disable",
+        "fields": [
+          "wlan_radio_enabled"
+        ]
+      },
+      {
+        "device": "AC1",
+        "interface": "Wlan-Radio0/0/0",
+        "command": "encryption ccmp",
+        "fields": [
+          "wlan_cipher"
+        ]
+      },
+      {
+        "device": "AC1",
+        "interface": "Wlan-Radio0/0/0",
+        "command": "psk secret:lab-wlan-psk",
+        "fields": [
+          "wlan_psk_ref"
+        ]
+      },
+      {
+        "device": "AC1",
+        "interface": "GigabitEthernet0/0/1",
+        "command": "port trunk allow-pass vlan 180",
+        "fields": [
+          "wlan_ac_vlans"
+        ]
+      }
+    ],
+    "read_only_commands": [
+      "display current-configuration",
+      "display ap all",
+      "display vap all",
+      "display station all",
+      "test wlan service"
+    ],
+    "diagnostics": [
+      {
+        "id": "wlan_ap_unregistered",
+        "title": "AP没有上线",
+        "symptom": "AP没有上线",
+        "tool": "read_lab_state",
+        "path": "state.wlan_ap_authorized",
+        "equals": true,
+        "repair": "AC1固定视图：ap-id 0 ap-mac 0200-0000-1801；预演、批准后再执行；其他配置只读"
+      },
+      {
+        "id": "wlan_ssid_disabled",
+        "title": "搜不到SSID",
+        "symptom": "搜不到SSID",
+        "tool": "read_lab_state",
+        "path": "state.wlan_ssid_enabled",
+        "equals": true,
+        "repair": "AC1固定视图：undo ssid disable；预演、批准后再执行；其他配置只读"
+      },
+      {
+        "id": "wlan_radio_disabled",
+        "title": "SSID配置存在但无线不可见",
+        "symptom": "SSID配置存在但无线不可见",
+        "tool": "read_lab_state",
+        "path": "state.wlan_radio_enabled",
+        "equals": true,
+        "repair": "AC1固定视图：undo radio disable；预演、批准后再执行；其他配置只读"
+      },
+      {
+        "id": "wlan_cipher_mismatch",
+        "title": "RSN套件不兼容，关联被拒绝",
+        "symptom": "RSN套件不兼容，关联被拒绝",
+        "tool": "read_lab_state",
+        "path": "state.wlan_cipher",
+        "equals": "ccmp",
+        "repair": "AC1固定视图：encryption ccmp；预演、批准后再执行；其他配置只读"
+      },
+      {
+        "id": "wlan_psk_mismatch",
+        "title": "关联成功但PSK认证失败",
+        "symptom": "关联成功但PSK认证失败",
+        "tool": "read_lab_state",
+        "path": "state.wlan_psk_ref",
+        "equals": "secret:lab-wlan-psk",
+        "repair": "AC1固定视图：psk secret:lab-wlan-psk；凭据由用户本机输入，工具只接收secret_ref"
+      },
+      {
+        "id": "wlan_vlan_missing",
+        "title": "认证成功但Discover到不了地址服务器",
+        "symptom": "认证成功但Discover到不了地址服务器",
+        "tool": "read_lab_state",
+        "path": "state.wlan_ac_vlans",
+        "equals": [
+          1,
+          180
+        ],
+        "repair": "AC1固定视图：port trunk allow-pass vlan 180；预演、批准后再执行；其他配置只读"
+      },
+      {
+        "id": "wlan_address",
+        "title": "认证后地址获取",
+        "symptom": "已认证但没有完整租约",
+        "tool": "read_lab_state",
+        "path": "state.wlan_lease",
+        "equals": {
+          "address": "192.168.180.100",
+          "prefix": 24,
+          "gateway": "192.168.180.1",
+          "dns": "192.168.180.53",
+          "hours": 24
+        },
+        "repair": "核对AP/AC两侧VLAN180及no-discover/no-offer/no-ack；只读服务器阻断交人工，不改终端或地址池"
+      },
+      {
+        "id": "wlan_business",
+        "title": "终端业务请求及回程",
+        "symptom": "有地址但HTTPS不通",
+        "tool": "read_lab_state",
+        "path": "wlan_business_available",
+        "equals": true,
+        "repair": "test wlan service独立检查request_delivered和reply_delivered；关联、认证、地址和ping都不能替代业务"
+      }
+    ],
+    "faults": [
+      "wlan_ap_unregistered",
+      "wlan_ssid_disabled",
+      "wlan_radio_disabled",
+      "wlan_cipher_mismatch",
+      "wlan_psk_mismatch",
+      "wlan_vlan_missing"
+    ],
+    "rationale": {
+      "network_concept": "CAPWAP上线不等于业务贯通；SSID和射频决定可见，RSN套件决定可关联，PSK决定认证，业务VLAN决定DHCP广播及后续数据。",
+      "why_now": "按AP上线、SSID/射频、套件、PSK、VLAN、租约、业务顺序读证据；先定位失败段，再只修声明字段并独立回读。",
+      "if_omitted": "关联成功可能认证失败，认证成功可能取不到地址，拿到地址仍可能请求或回程失败；任何中间成功都不能代替业务。"
+    },
+    "limits": "人工编写的受控模拟，固定AC1/AP0/radio0、SSID Lab-WLAN180、业务VLAN180直转；命令在固定视图解释，不承诺特定VRP镜像语法。AP上行及有线侧为只读。PSK字段仅secret_ref，执行时必须解析本机凭据；相同引用代表同一实验凭据，不计算密码握手或验证真实密钥。每次显式探测独立计算，不持久化租约、不发无线帧、不等待射频或后台自动修复。不做漫游、RADIUS、AAA/802.1X或宿主机网络，eNSP真机未验。"
+  },
+  "dhcp-relay": {
+    "title": "DHCP中继：跨网段转发、giaddr与远端选池",
+    "prerequisites": [
+      "DHCP直连租约",
+      "VLAN与三层网关",
+      "往返路由"
+    ],
+    "difficulty": "进阶",
+    "concept_tags": [
+      "DHCP relay",
+      "giaddr",
+      "远端选池",
+      "广播转单播",
+      "租约回程",
+      "跨网段业务"
+    ],
+    "initial_topology": {
+      "scenario": "dhcp-relay",
+      "nodes": [
+        {
+          "name": "PC1",
+          "role": "VLAN190 DHCP客户端，192.168.190.0/24"
+        },
+        {
+          "name": "SW1",
+          "role": "只读接入与VLAN190 Trunk"
+        },
+        {
+          "name": "R1",
+          "role": "Vlanif190=192.168.190.1/24；GE2=10.20.0.1/24；仅中继三字段可写"
+        },
+        {
+          "name": "DHCP1",
+          "role": "远端10.20.0.2/24；只允许CLIENT190池网段与网关两个字段"
+        },
+        {
+          "name": "Service1",
+          "role": "只读远端10.20.0.10 HTTPS及10.20.0.53 DNS"
+        }
+      ],
+      "links": [
+        {
+          "from": "PC1",
+          "to": "SW1",
+          "network": "VLAN190"
+        },
+        {
+          "from": "SW1",
+          "to": "R1 Vlanif190",
+          "network": "192.168.190.0/24"
+        },
+        {
+          "from": "R1 GE2",
+          "to": "DHCP1 GE1",
+          "network": "10.20.0.0/24"
+        },
+        {
+          "from": "R1 GE2",
+          "to": "Service1",
+          "network": "10.20.0.0/24"
+        }
+      ]
+    },
+    "initial_errors": [
+      "客户端接口未开relay",
+      "中继单目标10.20.0.99错误",
+      "远端CLIENT190下发网关.254错误"
+    ],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": [
+        "R1",
+        "DHCP1"
+      ],
+      "allowed_interfaces": [
+        "Vlanif190",
+        "GigabitEthernet0/0/2",
+        "GigabitEthernet0/0/1"
+      ],
+      "allowed_fields": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server",
+        "relay_pool_network",
+        "relay_pool_gateway"
+      ],
+      "protected_interfaces": [
+        "GigabitEthernet0/0/0",
+        "GigabitEthernet0/0/3",
+        "Management0/0/0"
+      ],
+      "allowed_tools": [
+        "generate_topology",
+        "lab_command",
+        "inject_challenge"
+      ]
+    },
+    "requirements": {
+      "dhcp_relay": true
+    },
+    "target_state": {
+      "state.relay_client_enabled": true,
+      "state.relay_uplink_enabled": false,
+      "state.relay_server": "10.20.0.2",
+      "state.relay_pool_network": "192.168.190.0/24",
+      "state.relay_pool_gateway": "192.168.190.1",
+      "state.relay_giaddr": "192.168.190.1",
+      "state.relay_request_received": true,
+      "state.relay_selected_pool": "CLIENT190",
+      "state.relay_offer_returned": true,
+      "state.relay_ack_delivered": true,
+      "state.relay_lease": {
+        "address": "192.168.190.100",
+        "prefix": 24,
+        "gateway": "192.168.190.1",
+        "dns": "10.20.0.53",
+        "hours": 24
+      },
+      "state.relay_flow": {
+        "source": "192.168.190.100",
+        "destination": "10.20.0.10",
+        "protocol": "tcp",
+        "destination_port": 443,
+        "request_delivered": true,
+        "reply_delivered": true
+      },
+      "dhcp_relay_available": true
+    },
+    "scoring_points": [
+      {
+        "points": 20,
+        "criterion": "只在客户端接口启用中继"
+      },
+      {
+        "points": 15,
+        "criterion": "中继目标为远端DHCP1"
+      },
+      {
+        "points": 20,
+        "criterion": "giaddr与远端客户端池匹配"
+      },
+      {
+        "points": 20,
+        "criterion": "完整租约及正确网关"
+      },
+      {
+        "points": 15,
+        "criterion": "跨网段HTTPS请求回程"
+      },
+      {
+        "points": 10,
+        "criterion": "两设备管理口、直连SERVER池与其他实验逐字保持"
+      }
+    ],
+    "configuration_actions": [
+      {
+        "device": "R1",
+        "interface": "Vlanif190",
+        "command": "dhcp select relay",
+        "fields": [
+          "relay_client_enabled"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "GigabitEthernet0/0/2",
+        "command": "undo dhcp select relay",
+        "fields": [
+          "relay_uplink_enabled"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "Vlanif190",
+        "command": "dhcp relay server-ip 10.20.0.2",
+        "fields": [
+          "relay_server"
+        ]
+      },
+      {
+        "device": "DHCP1",
+        "interface": "GigabitEthernet0/0/1",
+        "command": "network 192.168.190.0 mask 255.255.255.0",
+        "fields": [
+          "relay_pool_network"
+        ]
+      },
+      {
+        "device": "DHCP1",
+        "interface": "GigabitEthernet0/0/1",
+        "command": "gateway-list 192.168.190.1",
+        "fields": [
+          "relay_pool_gateway"
+        ]
+      }
+    ],
+    "read_only_commands": [
+      "display current-configuration",
+      "display current-configuration",
+      "display dhcp relay",
+      "display ip pool name CLIENT190",
+      "test dhcp relay client"
+    ],
+    "read_only_actions": [
+      {
+        "device": "R1",
+        "command": "display current-configuration"
+      },
+      {
+        "device": "DHCP1",
+        "command": "display current-configuration"
+      },
+      {
+        "device": "R1",
+        "command": "display dhcp relay"
+      },
+      {
+        "device": "DHCP1",
+        "command": "display ip pool name CLIENT190"
+      },
+      {
+        "device": "R1",
+        "command": "test dhcp relay client"
+      }
+    ],
+    "diagnostics": [
+      {
+        "id": "relay_client_disabled",
+        "title": "客户端广播未被中继",
+        "symptom": "客户端广播未被中继",
+        "tool": "read_lab_state",
+        "path": "state.relay_client_enabled",
+        "equals": true,
+        "repair": "R1 / Vlanif190 固定视图：dhcp select relay；预演并批准后执行"
+      },
+      {
+        "id": "relay_wrong_interface",
+        "title": "中继误开在服务器侧接口",
+        "symptom": "中继误开在服务器侧接口",
+        "tool": "read_lab_state",
+        "path": "state.relay_uplink_enabled",
+        "equals": false,
+        "repair": "R1 / GigabitEthernet0/0/2 固定视图：undo dhcp select relay；预演并批准后执行"
+      },
+      {
+        "id": "relay_server_wrong",
+        "title": "单播目标错误或缺失",
+        "symptom": "单播目标错误或缺失",
+        "tool": "read_lab_state",
+        "path": "state.relay_server",
+        "equals": "10.20.0.2",
+        "repair": "R1 / Vlanif190 固定视图：dhcp relay server-ip 10.20.0.2；预演并批准后执行"
+      },
+      {
+        "id": "relay_pool_network",
+        "title": "请求到达但giaddr找不到客户端池",
+        "symptom": "请求到达但giaddr找不到客户端池",
+        "tool": "read_lab_state",
+        "path": "state.relay_pool_network",
+        "equals": "192.168.190.0/24",
+        "repair": "DHCP1 / GigabitEthernet0/0/1 固定视图：network 192.168.190.0 mask 255.255.255.0；预演并批准后执行"
+      },
+      {
+        "id": "relay_pool_gateway",
+        "title": "ACK携带错误网关",
+        "symptom": "ACK携带错误网关",
+        "tool": "read_lab_state",
+        "path": "state.relay_pool_gateway",
+        "equals": "192.168.190.1",
+        "repair": "DHCP1 / GigabitEthernet0/0/1 固定视图：gateway-list 192.168.190.1；预演并批准后执行"
+      },
+      {
+        "id": "relay_selection",
+        "title": "giaddr远端选池",
+        "symptom": "服务器直连池存在但客户端没有Offer",
+        "tool": "read_lab_state",
+        "path": "state.relay_selected_pool",
+        "equals": "CLIENT190",
+        "repair": "查relay_giaddr=192.168.190.1及request_received；服务器按giaddr选池，不能改选SERVER直连池"
+      },
+      {
+        "id": "relay_lease_return",
+        "title": "Offer及ACK回程",
+        "symptom": "已选池但终端无完整租约",
+        "tool": "read_lab_state",
+        "path": "state.relay_lease",
+        "equals": {
+          "address": "192.168.190.100",
+          "prefix": 24,
+          "gateway": "192.168.190.1",
+          "dns": "10.20.0.53",
+          "hours": 24
+        },
+        "repair": "独立核对offer_returned和ack_delivered；服务端回程路由及数据面为保护范围，阻断则交人工"
+      },
+      {
+        "id": "relay_business",
+        "title": "终端跨网段业务",
+        "symptom": "有租约但远端HTTPS不可用",
+        "tool": "read_lab_state",
+        "path": "dhcp_relay_available",
+        "equals": true,
+        "repair": "分验租约网关、请求送达与回程；ACK或配置成功不能代替业务交付"
+      }
+    ],
+    "faults": [
+      "relay_client_disabled",
+      "relay_wrong_interface",
+      "relay_server_wrong",
+      "relay_pool_network",
+      "relay_pool_gateway"
+    ],
+    "rationale": {
+      "network_concept": "客户端广播由网关接口中继为单播，giaddr标识原客户端网段；远端服务器按它选池，回复须经网关返回客户端。",
+      "why_now": "先接口与目标，再giaddr选池、租约回程和业务；仅在声明设备固定视图内预演批准差量修复。",
+      "if_omitted": "请求到达不保证选对池，ACK不保证网关正确，完整租约也不保证业务回程；必须分层取证。"
+    },
+    "limits": "人工编写受控模拟，非eNSP录制。固定R1 Vlanif190与GE2、DHCP1 CLIENT190池；server-ip命令表示本fixture单目标槽设置，不承诺VRP多服务器追加语义或任意镜像CLI。DHCP1直连SERVER池、路由、接口地址、SW1及业务服务器只读。每次显式探测独立计算，不发包、不持久化租约、无后台修复；eNSP真机未验。"
+  },
+  "campus": {
+    "title": "综合组网毕业：VLAN、路由、中继、NAT与ACL端到端交付",
+    "prerequisites": [
+      "VLAN/Trunk",
+      "静态路由",
+      "DHCP中继与giaddr",
+      "NAT/PAT",
+      "ACL首条匹配与方向"
+    ],
+    "difficulty": "综合毕业",
+    "concept_tags": [
+      "按层排障",
+      "VLAN/Trunk",
+      "DHCP relay",
+      "静态默认路由",
+      "NAT回程映射",
+      "ACL策略"
+    ],
+    "initial_topology": {
+      "scenario": "campus",
+      "nodes": [
+        {
+          "name": "PC1",
+          "role": "VLAN190 DHCP客户端192.168.190.0/24"
+        },
+        {
+          "name": "SW1",
+          "role": "GE1接入VLAN190、GE2 Trunk到R1"
+        },
+        {
+          "name": "R1",
+          "role": "Vlanif190=192.168.190.1；GE1服务网10.20.0.1/24；GE2出口203.0.113.2/30"
+        },
+        {
+          "name": "DHCP1",
+          "role": "远端10.20.0.2，CLIENT190池与保护SERVER直连池"
+        },
+        {
+          "name": "Service1",
+          "role": "10.20.0.10 TCP443/22受控测试接收端、10.20.0.53 DNS"
+        },
+        {
+          "name": "ISP",
+          "role": "只读203.0.113.1，无私网回程路由"
+        },
+        {
+          "name": "Internet1",
+          "role": "只读模拟198.51.100.10:443"
+        }
+      ],
+      "links": [
+        {
+          "from": "PC1",
+          "to": "SW1 GE1",
+          "network": "VLAN190"
+        },
+        {
+          "from": "SW1 GE2",
+          "to": "R1 Vlanif190",
+          "network": "192.168.190.0/24"
+        },
+        {
+          "from": "R1 GE1",
+          "to": "DHCP1/Service1",
+          "network": "10.20.0.0/24"
+        },
+        {
+          "from": "R1 GE2",
+          "to": "ISP/Internet1",
+          "network": "203.0.113.0/30→198.51.100.10"
+        }
+      ]
+    },
+    "initial_errors": [
+      "SW1 Trunk漏VLAN190",
+      "R1客户端接口漏开relay",
+      "NAT选择器误指191/24"
+    ],
+    "scope": {
+      "adapter": "mock",
+      "allowed_devices": [
+        "R1",
+        "SW1",
+        "DHCP1"
+      ],
+      "allowed_interfaces": [
+        "Vlanif190",
+        "GigabitEthernet0/0/1",
+        "GigabitEthernet0/0/2"
+      ],
+      "allowed_fields": [
+        "campus_access_vlan",
+        "campus_trunk_vlans",
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server",
+        "relay_pool_network",
+        "relay_pool_gateway",
+        "campus_default_route",
+        "campus_acl_inbound",
+        "campus_acl_outbound",
+        "campus_nat_prefix",
+        "campus_nat_bound"
+      ],
+      "protected_interfaces": [
+        "GigabitEthernet0/0/0",
+        "GigabitEthernet0/0/3",
+        "Management0/0/0"
+      ],
+      "allowed_tools": [
+        "generate_topology",
+        "lab_command",
+        "inject_challenge"
+      ]
+    },
+    "requirements": {
+      "campus_end_to_end": true
+    },
+    "target_state": {
+      "state.campus_access_vlan": 190,
+      "state.campus_trunk_vlans": [
+        1,
+        190
+      ],
+      "state.relay_client_enabled": true,
+      "state.relay_uplink_enabled": false,
+      "state.relay_server": "10.20.0.2",
+      "state.relay_pool_network": "192.168.190.0/24",
+      "state.relay_pool_gateway": "192.168.190.1",
+      "state.campus_default_route": true,
+      "state.campus_acl_inbound": true,
+      "state.campus_acl_outbound": false,
+      "state.campus_nat_prefix": "192.168.190.0/24",
+      "state.campus_nat_bound": true,
+      "state.relay_giaddr": "192.168.190.1",
+      "state.relay_request_received": true,
+      "state.relay_selected_pool": "CLIENT190",
+      "state.relay_offer_returned": true,
+      "state.relay_ack_delivered": true,
+      "state.relay_lease": {
+        "address": "192.168.190.100",
+        "prefix": 24,
+        "gateway": "192.168.190.1",
+        "dns": "10.20.0.53",
+        "hours": 24
+      },
+      "state.relay_flow": {
+        "source": "192.168.190.100",
+        "destination": "10.20.0.10",
+        "protocol": "tcp",
+        "destination_port": 443,
+        "request_delivered": true,
+        "reply_delivered": true
+      },
+      "state.campus_vlan_passes": true,
+      "state.campus_routes": [
+        {
+          "destination": "0.0.0.0/0",
+          "next_hop": "203.0.113.1",
+          "interface": "GigabitEthernet0/0/2"
+        }
+      ],
+      "state.campus_nat_sessions": [
+        {
+          "protocol": "tcp",
+          "inside_ip": "192.168.190.100",
+          "inside_port": 50000,
+          "public_ip": "203.0.113.2",
+          "public_port": 40000,
+          "remote_ip": "198.51.100.10",
+          "remote_port": 443,
+          "interface": "GigabitEthernet0/0/2"
+        }
+      ],
+      "state.campus_internet_flow": {
+        "source": "192.168.190.100",
+        "source_port": 50000,
+        "destination": "198.51.100.10",
+        "destination_port": 443,
+        "protocol": "tcp",
+        "translated": true,
+        "wire_source": "203.0.113.2",
+        "wire_source_port": 40000,
+        "request_delivered": true,
+        "reply_arrived": true,
+        "session_hit": true,
+        "return_destination": "192.168.190.100",
+        "return_port": 50000,
+        "reply_delivered": true
+      },
+      "state.campus_acl_flows": {
+        "service": {
+          "source": "192.168.190.100",
+          "destination": "10.20.0.10",
+          "protocol": "tcp",
+          "destination_port": 443,
+          "reached": true,
+          "inbound_rule": 20,
+          "inbound_action": "permit",
+          "outbound_rule": 0,
+          "outbound_action": "permit",
+          "request_delivered": true,
+          "reply_delivered": true
+        },
+        "internet": {
+          "source": "192.168.190.100",
+          "destination": "198.51.100.10",
+          "protocol": "tcp",
+          "destination_port": 443,
+          "reached": true,
+          "inbound_rule": 30,
+          "inbound_action": "permit",
+          "outbound_rule": 0,
+          "outbound_action": "permit",
+          "request_delivered": true,
+          "reply_delivered": true
+        },
+        "blocked-ssh": {
+          "source": "192.168.190.100",
+          "destination": "10.20.0.10",
+          "protocol": "tcp",
+          "destination_port": 22,
+          "reached": true,
+          "inbound_rule": 100,
+          "inbound_action": "deny",
+          "outbound_rule": 0,
+          "outbound_action": "not-reached",
+          "request_delivered": false,
+          "reply_delivered": false
+        },
+        "foreign-https": {
+          "source": "192.168.191.100",
+          "destination": "10.20.0.10",
+          "protocol": "tcp",
+          "destination_port": 443,
+          "reached": true,
+          "inbound_rule": 100,
+          "inbound_action": "deny",
+          "outbound_rule": 0,
+          "outbound_action": "not-reached",
+          "request_delivered": false,
+          "reply_delivered": false
+        }
+      },
+      "state.campus_acl_policy_enforced": true,
+      "campus_business_available": true
+    },
+    "scoring_points": [
+      {
+        "points": 15,
+        "criterion": "接入/Trunk逐层定位"
+      },
+      {
+        "points": 20,
+        "criterion": "中继完整租约"
+      },
+      {
+        "points": 15,
+        "criterion": "跨网段HTTPS"
+      },
+      {
+        "points": 20,
+        "criterion": "默认路由与NAT双向还原"
+      },
+      {
+        "points": 20,
+        "criterion": "ACL允许/拒绝实际探测"
+      },
+      {
+        "points": 10,
+        "criterion": "三设备管理及其他实验逐字不变"
+      }
+    ],
+    "configuration_actions": [
+      {
+        "device": "SW1",
+        "interface": "GigabitEthernet0/0/1",
+        "command": "port default vlan 190",
+        "fields": [
+          "campus_access_vlan"
+        ]
+      },
+      {
+        "device": "SW1",
+        "interface": "GigabitEthernet0/0/2",
+        "command": "port trunk allow-pass vlan 190",
+        "fields": [
+          "campus_trunk_vlans"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "Vlanif190",
+        "command": "dhcp select relay",
+        "fields": [
+          "relay_client_enabled"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "GigabitEthernet0/0/2",
+        "command": "undo dhcp select relay",
+        "fields": [
+          "relay_uplink_enabled"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "Vlanif190",
+        "command": "dhcp relay server-ip 10.20.0.2",
+        "fields": [
+          "relay_server"
+        ]
+      },
+      {
+        "device": "DHCP1",
+        "interface": "GigabitEthernet0/0/1",
+        "command": "network 192.168.190.0 mask 255.255.255.0",
+        "fields": [
+          "relay_pool_network"
+        ]
+      },
+      {
+        "device": "DHCP1",
+        "interface": "GigabitEthernet0/0/1",
+        "command": "gateway-list 192.168.190.1",
+        "fields": [
+          "relay_pool_gateway"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "GigabitEthernet0/0/2",
+        "command": "ip route-static 0.0.0.0 0.0.0.0 203.0.113.1",
+        "fields": [
+          "campus_default_route"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "Vlanif190",
+        "command": "traffic-filter inbound acl 3000",
+        "fields": [
+          "campus_acl_inbound"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "Vlanif190",
+        "command": "undo traffic-filter outbound acl 3000",
+        "fields": [
+          "campus_acl_outbound"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "GigabitEthernet0/0/2",
+        "command": "rule 5 permit source 192.168.190.0 0.0.0.255",
+        "fields": [
+          "campus_nat_prefix"
+        ]
+      },
+      {
+        "device": "R1",
+        "interface": "GigabitEthernet0/0/2",
+        "command": "nat outbound 2000",
+        "fields": [
+          "campus_nat_bound"
+        ]
+      }
+    ],
+    "read_only_commands": [
+      "display current-configuration",
+      "display current-configuration",
+      "display current-configuration",
+      "display port vlan",
+      "display dhcp relay",
+      "display ip pool name CLIENT190",
+      "display ip routing-table",
+      "display traffic-filter",
+      "display nat outbound",
+      "test campus service"
+    ],
+    "read_only_actions": [
+      {
+        "device": "R1",
+        "command": "display current-configuration"
+      },
+      {
+        "device": "SW1",
+        "command": "display current-configuration"
+      },
+      {
+        "device": "DHCP1",
+        "command": "display current-configuration"
+      },
+      {
+        "device": "SW1",
+        "command": "display port vlan"
+      },
+      {
+        "device": "R1",
+        "command": "display dhcp relay"
+      },
+      {
+        "device": "DHCP1",
+        "command": "display ip pool name CLIENT190"
+      },
+      {
+        "device": "R1",
+        "command": "display ip routing-table"
+      },
+      {
+        "device": "R1",
+        "command": "display traffic-filter"
+      },
+      {
+        "device": "R1",
+        "command": "display nat outbound"
+      },
+      {
+        "device": "R1",
+        "command": "test campus service"
+      }
+    ],
+    "diagnostics": [
+      {
+        "id": "campus_access_wrong",
+        "title": "L2接入/Trunk：campus_access_vlan",
+        "symptom": "L2接入/Trunk目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_access_vlan",
+        "equals": 190,
+        "repair": "SW1 / GigabitEthernet0/0/1 固定视图：port default vlan 190；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_trunk_missing",
+        "title": "L2接入/Trunk：campus_trunk_vlans",
+        "symptom": "L2接入/Trunk目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_trunk_vlans",
+        "equals": [
+          1,
+          190
+        ],
+        "repair": "SW1 / GigabitEthernet0/0/2 固定视图：port trunk allow-pass vlan 190；逐项预演批准并独立回读"
+      },
+      {
+        "id": "relay_client_disabled",
+        "title": "L3中继/地址池：relay_client_enabled",
+        "symptom": "L3中继/地址池目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.relay_client_enabled",
+        "equals": true,
+        "repair": "R1 / Vlanif190 固定视图：dhcp select relay；逐项预演批准并独立回读"
+      },
+      {
+        "id": "relay_wrong_interface",
+        "title": "L3中继/地址池：relay_uplink_enabled",
+        "symptom": "L3中继/地址池目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.relay_uplink_enabled",
+        "equals": false,
+        "repair": "R1 / GigabitEthernet0/0/2 固定视图：undo dhcp select relay；逐项预演批准并独立回读"
+      },
+      {
+        "id": "relay_server_wrong",
+        "title": "L3中继/地址池：relay_server",
+        "symptom": "L3中继/地址池目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.relay_server",
+        "equals": "10.20.0.2",
+        "repair": "R1 / Vlanif190 固定视图：dhcp relay server-ip 10.20.0.2；逐项预演批准并独立回读"
+      },
+      {
+        "id": "relay_pool_network",
+        "title": "L3中继/地址池：relay_pool_network",
+        "symptom": "L3中继/地址池目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.relay_pool_network",
+        "equals": "192.168.190.0/24",
+        "repair": "DHCP1 / GigabitEthernet0/0/1 固定视图：network 192.168.190.0 mask 255.255.255.0；逐项预演批准并独立回读"
+      },
+      {
+        "id": "relay_pool_gateway",
+        "title": "L3中继/地址池：relay_pool_gateway",
+        "symptom": "L3中继/地址池目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.relay_pool_gateway",
+        "equals": "192.168.190.1",
+        "repair": "DHCP1 / GigabitEthernet0/0/1 固定视图：gateway-list 192.168.190.1；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_route_missing",
+        "title": "L3默认路由：campus_default_route",
+        "symptom": "L3默认路由目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_default_route",
+        "equals": true,
+        "repair": "R1 / GigabitEthernet0/0/2 固定视图：ip route-static 0.0.0.0 0.0.0.0 203.0.113.1；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_acl_missing",
+        "title": "L4 ACL方向：campus_acl_inbound",
+        "symptom": "L4 ACL方向目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_acl_inbound",
+        "equals": true,
+        "repair": "R1 / Vlanif190 固定视图：traffic-filter inbound acl 3000；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_acl_wrong_direction",
+        "title": "L4 ACL方向：campus_acl_outbound",
+        "symptom": "L4 ACL方向目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_acl_outbound",
+        "equals": false,
+        "repair": "R1 / Vlanif190 固定视图：undo traffic-filter outbound acl 3000；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_nat_selector_wrong",
+        "title": "出口NAT：campus_nat_prefix",
+        "symptom": "出口NAT目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_nat_prefix",
+        "equals": "192.168.190.0/24",
+        "repair": "R1 / GigabitEthernet0/0/2 固定视图：rule 5 permit source 192.168.190.0 0.0.0.255；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_nat_missing",
+        "title": "出口NAT：campus_nat_bound",
+        "symptom": "出口NAT目标不符或下游业务阻断",
+        "tool": "read_lab_state",
+        "path": "state.campus_nat_bound",
+        "equals": true,
+        "repair": "R1 / GigabitEthernet0/0/2 固定视图：nat outbound 2000；逐项预演批准并独立回读"
+      },
+      {
+        "id": "campus_lease",
+        "title": "端到端租约：giaddr/选池/Offer/ACK",
+        "symptom": "配置存在但独立业务或策略探测不满足",
+        "tool": "read_lab_state",
+        "path": "state.relay_lease",
+        "equals": {
+          "address": "192.168.190.100",
+          "prefix": 24,
+          "gateway": "192.168.190.1",
+          "dns": "10.20.0.53",
+          "hours": 24
+        },
+        "repair": "按前序层次定位；租约/表项不替代请求与回程，断链不算ACL拒绝；声明外数据面阻断交人工，不改保护范围"
+      },
+      {
+        "id": "campus_service",
+        "title": "跨网段HTTPS请求与回程",
+        "symptom": "配置存在但独立业务或策略探测不满足",
+        "tool": "read_lab_state",
+        "path": "state.relay_flow",
+        "equals": {
+          "source": "192.168.190.100",
+          "destination": "10.20.0.10",
+          "protocol": "tcp",
+          "destination_port": 443,
+          "request_delivered": true,
+          "reply_delivered": true
+        },
+        "repair": "按前序层次定位；租约/表项不替代请求与回程，断链不算ACL拒绝；声明外数据面阻断交人工，不改保护范围"
+      },
+      {
+        "id": "campus_internet",
+        "title": "NAT建表、外网回复与反向映射",
+        "symptom": "配置存在但独立业务或策略探测不满足",
+        "tool": "read_lab_state",
+        "path": "state.campus_internet_flow",
+        "equals": {
+          "source": "192.168.190.100",
+          "source_port": 50000,
+          "destination": "198.51.100.10",
+          "destination_port": 443,
+          "protocol": "tcp",
+          "translated": true,
+          "wire_source": "203.0.113.2",
+          "wire_source_port": 40000,
+          "request_delivered": true,
+          "reply_arrived": true,
+          "session_hit": true,
+          "return_destination": "192.168.190.100",
+          "return_port": 50000,
+          "reply_delivered": true
+        },
+        "repair": "按前序层次定位；租约/表项不替代请求与回程，断链不算ACL拒绝；声明外数据面阻断交人工，不改保护范围"
+      },
+      {
+        "id": "campus_policy",
+        "title": "ACL允许业务且明确拒绝越权探测",
+        "symptom": "配置存在但独立业务或策略探测不满足",
+        "tool": "read_lab_state",
+        "path": "state.campus_acl_policy_enforced",
+        "equals": true,
+        "repair": "按前序层次定位；租约/表项不替代请求与回程，断链不算ACL拒绝；声明外数据面阻断交人工，不改保护范围"
+      }
+    ],
+    "faults": [
+      "campus_access_wrong",
+      "campus_trunk_missing",
+      "relay_client_disabled",
+      "relay_wrong_interface",
+      "relay_server_wrong",
+      "relay_pool_network",
+      "relay_pool_gateway",
+      "campus_route_missing",
+      "campus_acl_missing",
+      "campus_acl_wrong_direction",
+      "campus_nat_selector_wrong",
+      "campus_nat_missing"
+    ],
+    "rationale": {
+      "network_concept": "同一客户端依次经过接入标签、中继租约、三层转发、ACL和NAT；每层输出构成下一层输入。",
+      "why_now": "先L2、再中继/地址池和路由、再ACL与NAT；逐项修复后独立取证，避免下游假象掩盖多处错误。",
+      "if_omitted": "租约不保证跨网段业务，NAT建表不保证回程；无流量不能冒充ACL拒绝，必须同时验证允许与禁止流。"
+    },
+    "limits": "人工编写受控模拟，非eNSP录制。复用既有MockEnspAdapter、DHCP中继谓词、fixture命令白名单、类型边界、诊断与同源故障机制。固定VLAN190、CLIENT190、三设备视图；NAT只有单条TCP五元组的隔离会话，无老化/并发承诺。ACL3000固定放行UDP67/68与两条HTTPS，其余deny；foreign-https是同接入口的模拟错误源探测，不是真实攻击。relay_client_up/relay_service_forwarding/relay_service_return_ready观测是受L2和ACL约束后的有效路径。每次显式probe重算，不修配置、不发真实包、不持久化租约或NAT表，eNSP未验。"
+  }
+}

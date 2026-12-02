@@ -1,0 +1,1 @@
+继续意图网络算法第十八批（B181）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH18-BRIEF.md 执行——普查检查点之外的回放成本（编码段已无未试杠杆），有真实可动项才立候选并过三道研究门，否则定性交付、产品零改动；候选若涉冻结面停下报主 agent，不自行解冻。收官全套与报告规范按简报。分项报告 briefs/INTENT-ALGO-B181-REPORT.md，总览 briefs/INTENT-ALGO-BATCH18-REPORT.md，总览末行写「算法第十八批全部完成」才算完。

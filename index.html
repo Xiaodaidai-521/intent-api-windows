@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>意图网络智能体</title>
+<link rel="icon" href="data:,">
+<style>
+  body{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:#f2f4f8;margin:0;padding:24px 12px;color:#222}
+  .wrap{max-width:880px;margin:0 auto}
+  .card{background:#e9edf5;border-radius:10px;padding:20px 22px;box-shadow:0 1px 3px rgba(30,50,90,.12)}
+  h1{font-size:19px;color:#2b4c8c;margin:0 0 6px}
+  .sub{color:#5a6a86;font-size:13px;margin:0 0 14px;line-height:1.6}
+  .row{display:flex;gap:8px}
+  input[type=text],input[type=password],select,textarea{flex:1;padding:10px 12px;font-size:15px;border:1px solid #b9c4d8;border-radius:6px;background:#fff}
+  select{flex:0;font-size:13px;padding:8px}
+  textarea{box-sizing:border-box;width:100%;resize:vertical}
+  button{padding:10px 20px;font-size:15px;border:0;border-radius:6px;background:#2f5aa8;color:#fff;cursor:pointer;white-space:nowrap}
+  button.clear{background:#8a94a6}
+  button:disabled{background:#a9b8d4;cursor:wait}
+  #status{margin:12px 0 0;font-size:13.5px;color:#5a6a86;min-height:20px}
+  #status.done{color:#1d7a35}
+  .task-state{display:none;background:#f8faff;border:1px solid #cbd5e7;border-radius:8px;padding:12px 14px;margin:12px 0}
+  .task-head{display:flex;justify-content:space-between;gap:12px;color:#2b4c8c;font-weight:bold;font-size:14px}
+  .task-current,.task-branch{font-size:13px;color:#53627a;margin-top:7px;line-height:1.55}
+  .task-steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .task-step{font-size:12px;background:#e7ebf3;color:#5d687a;border-radius:12px;padding:4px 9px}
+  .task-step.active,.task-step.cross_tool,.task-step.hardening{background:#dbe8ff;color:#234f9b}
+  .task-step.completed{background:#dff2e5;color:#1d7a35}
+  .task-step.troubleshooting{background:#fde8e5;color:#a33b2e}
+  .task-vars{font-size:12px;color:#53627a;margin-top:8px;white-space:pre-wrap;word-break:break-all}
+  .step{background:#fff;border:1px solid #d4dbe8;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .step .t{font-weight:bold;color:#2b4c8c;font-size:14.5px}
+  .step .a{color:#77808f;font-size:12.5px;margin:3px 0;word-break:break-all}
+  .step .o{font-size:13.5px;line-height:1.65;word-break:break-all;white-space:pre-wrap}
+  .answer{background:#fff;border-left:4px solid #2e9e4f;border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0;font-size:14.5px;line-height:1.75;white-space:pre-wrap;word-break:break-all}
+  .meta{color:#77808f;font-size:12.5px;margin-top:6px}
+  #downloads{display:none;margin:12px 0 0;font-size:14px}
+  #ensp{display:none;margin:10px 0 0;font-size:13.5px;padding:9px 12px;border-radius:6px;background:#fff8e6;border:1px solid #e3cf9a;color:#6b5a1e;line-height:1.6}
+  #ensp.ok{background:#eaf7ee;border-color:#a9d8b4;color:#1d7a35}
+  #downloads a{color:#2f5aa8;margin-right:16px}
+  .err{color:#b03a2e;font-size:14px;margin-top:10px;white-space:pre-wrap}
+  .task-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .task-tools input[type=text],.task-tools input[type=password]{min-width:120px;font-size:12px;padding:8px}
+  .task-tools button{font-size:12px;padding:8px 12px}
+  .task-tools label{align-self:center;font-size:13px;color:#53627a}
+  .mode-tools{margin:0 0 10px}
+  .planned-step{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;max-width:100%}
+  .step-why{font-size:12px;color:#53627a;min-width:0}
+  .step-why summary{cursor:pointer;color:#2f5aa8;white-space:nowrap;padding:4px 0}
+  .planned-step .step-why[open]{flex-basis:100%}
+  .decision-point{flex-basis:100%;min-width:0;font-size:12px;line-height:1.6;padding:5px 9px;border-radius:6px;background:#fff8e6;color:#6b5a1e;overflow-wrap:anywhere}
+  .learning-panel{border-top:1px solid #d4dbe8;margin-top:12px;padding-top:10px}
+  .section-title{font-size:14.5px;color:#2b4c8c;margin:12px 0 6px}
+  .task-id{font-size:12px;color:#53627a;overflow-wrap:anywhere;margin-top:7px}
+  .task-state.drifted{border-color:#b86b27}
+  .task-details{font-size:12px;color:#53627a;margin-top:8px}
+  .task-details summary{cursor:pointer}
+  .task-details pre,.approval-text,.step-why pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 monospace;margin:8px 0}
+  .task-diagnostics{white-space:pre-wrap;font-size:12px;line-height:1.6;margin-top:8px;color:#53627a}
+  .task-recheck{white-space:pre-wrap;font-size:13px;line-height:1.6;margin-top:8px;color:#875019}
+  #specificationBlocks{overflow-wrap:anywhere}
+  #subgoalLedger,#submissionGate{overflow-wrap:anywhere}
+  dialog{width:min(700px,calc(100vw - 64px));max-height:82vh;overflow:auto;border:1px solid #b9c4d8;border-radius:10px;padding:20px;background:#fff;color:#222;box-shadow:0 8px 32px rgba(30,50,90,.25)}
+  dialog::backdrop{background:rgba(25,35,55,.45)}
+  dialog h2{font-size:18px;color:#2b4c8c;margin:0 0 10px}
+  dialog h3{font-size:13px;margin:14px 0 4px;color:#53627a}
+  dialog p{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+  .approval-text{background:#f2f4f8;border:1px solid #d4dbe8;border-radius:6px;padding:10px;max-height:200px;overflow:auto}
+  .approval-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .approval-validation{white-space:pre-wrap;font-size:13px;line-height:1.6;color:#875019}
+  .approval-assessment{--critical:#d03b3b;--serious:#ec835a}
+  .assessment-badges{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .assessment-badge{font-size:12px;padding:5px 8px;border:1px solid #d4dbe8;border-left:4px solid #b9c4d8;border-radius:5px;color:#222;background:#f2f4f8}
+  .confidence-low{border-left-color:var(--critical);background:#fff1f1}
+  .risk-high{border-left-color:var(--serious);background:#fff4ed}
+  .assessment-action{border-top:1px solid #d4dbe8;padding:8px 0;overflow-wrap:anywhere}
+  .assessment-action h4{font-size:13px;margin:5px 0;color:#222}
+  .assessment-reason{font-size:12px;line-height:1.6;white-space:pre-wrap;margin:6px 0}
+  .clarification-point{min-width:0;border:1px solid #d4dbe8;border-radius:6px;padding:10px;margin:10px 0}
+  .clarification-choice{display:block;border-top:1px solid #d4dbe8;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
+  .clarification-choice input{margin-right:8px}
+  @media(max-width:600px){.row{flex-wrap:wrap}.row input[type=text]{min-width:0;flex-basis:100%}.row button{flex:1;padding:10px}.card{padding:16px}.task-head{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>意图网络智能体</h1>
+    <p class="sub">输入一个实验意图，智能体自己拆解步骤、调用工具执行，把过程和结果给你。一个实验做完，点「清除」即可开始下一个实验。</p>
+    <div class="task-tools mode-tools">
+      <label for="modeSelect">学习模式</label>
+      <select id="modeSelect">
+        <option value="demo">演示 · 智能体执行</option>
+        <option value="guided">引导 · 自己输入命令</option>
+        <option value="challenge">挑战 · 定位并修复故障</option>
+      </select>
+    </div>
+    <section id="selfCheckPanel">
+      <h2 class="section-title">启动自检</h2>
+      <div id="selfCheckResult" class="task-diagnostics" role="status" aria-live="polite">正在检查模型、工具服务与待处理任务……</div>
+      <div class="task-tools">
+        <button id="selfCheckBtn" onclick="runSelfCheck(true)">重新自检</button>
+        <button id="diagnosticsBtn" onclick="exportDiagnostics()" disabled>下载脱敏诊断</button>
+      </div>
+    </section>
+    <div class="row">
+      <input type="text" id="goal" placeholder="例如：帮我把TCP通信实验完整跑一遍：两个进程通过TCP通信，并记录传输延迟">
+      <button id="runBtn" onclick="runAgent()">交给智能体执行</button>
+      <button id="clearBtn" class="clear" onclick="clearAll()">清除</button>
+    </div>
+    <div id="status" role="status" aria-live="polite">尚未运行</div>
+    <div class="task-tools">
+      <input type="text" id="restoreId" aria-label="要恢复的任务编号" placeholder="输入 task-… 编号，恢复检查点">
+      <button id="restoreBtn" onclick="restoreTask()">按编号恢复</button>
+    </div>
+    <details id="revisionPanel" class="task-details">
+      <summary>修改目标与约束</summary>
+      <p>先暂停新的写操作，只重规划受影响部分。目标与约束填 JSON 字段补丁，null 删除显式字段；密码仍只在本地凭据框输入。</p>
+      <label for="revisionGoal">新意图描述（可选）</label><textarea id="revisionGoal" rows="1" aria-label="新意图描述"></textarea>
+      <label for="revisionRequirements">目标字段补丁</label><textarea id="revisionRequirements" rows="2" aria-label="目标字段补丁" spellcheck="false">{}</textarea>
+      <label for="revisionConstraints">约束字段补丁</label><textarea id="revisionConstraints" rows="2" aria-label="约束字段补丁" spellcheck="false">{}</textarea>
+      <div class="task-tools"><button id="revisionBtn" onclick="reviseIntent()" disabled>暂停写操作并修订</button></div>
+    </details>
+    <div id="revisionResult" class="task-diagnostics" role="status" aria-live="polite"></div>
+    <details id="secretPanel" class="task-details">
+      <summary>本地实验凭据</summary>
+      <p>密码只提交到本地凭据接口；意图和命令中请使用引用，不要写明文。提交后密码框立即清空。</p>
+      <div class="task-tools">
+        <input type="text" id="secretRef" value="secret:lab-wpa2-psk" aria-label="凭据引用" autocomplete="off">
+        <input type="password" id="secretValue" aria-label="本地实验密码" placeholder="在此输入本地实验密码" autocomplete="new-password">
+        <button id="saveSecretBtn" onclick="saveSecret()">保存本地凭据</button>
+      </div>
+      <div id="secretResult" class="task-diagnostics" role="status" aria-live="polite"></div>
+    </details>
+    <div id="taskNotice" class="err" role="status"></div>
+    <div id="taskState" class="task-state">
+      <div class="task-head"><span>任务状态中枢</span><span id="taskMeta"></span></div>
+      <div id="taskId" class="task-id"></div>
+      <div id="taskProvenance" class="task-vars"></div>
+      <div id="taskConclusion" class="task-current"></div>
+      <div id="taskRevision" class="task-diagnostics" role="status"></div>
+      <section id="specificationBlocks" hidden aria-label="执行前规格拦截记录">
+        <h2 class="section-title">执行前规格拦截</h2>
+        <p class="task-diagnostics">以下动作未发送；偏离清单供智能体重新规划，不代替原批准流程。</p>
+        <div id="specificationBlockList"></div>
+      </section>
+      <section id="subgoalLedger" hidden aria-label="子目标账本">
+        <h2 class="section-title">子目标账本</h2>
+        <p id="subgoalSummary" class="task-diagnostics"></p>
+        <div id="subgoalList"></div>
+      </section>
+      <section id="submissionGate" hidden aria-label="提交门控">
+        <h2 class="section-title">提交门控</h2>
+        <p id="submissionResult" class="task-diagnostics" role="status" aria-live="polite"></p>
+        <details class="task-details" open><summary>独立验证清单</summary><div id="verificationList"></div></details>
+        <p id="processMetrics" class="task-diagnostics"></p>
+        <details class="task-details"><summary>提交审计记录</summary><pre id="submissionHistory"></pre></details>
+      </section>
+      <details id="taskClarifications" class="task-details" hidden><summary>意图澄清记录</summary><pre id="taskClarificationHistory"></pre></details>
+      <div id="taskCurrent" class="task-current"></div>
+      <div id="taskSteps" class="task-steps"></div>
+      <div id="taskVariables" class="task-vars"></div>
+      <div id="taskBranch" class="task-branch"></div>
+      <details class="task-details"><summary>约束与成功判据</summary><pre id="taskCriteria"></pre></details>
+      <div id="taskDiagnostics" class="task-diagnostics"></div>
+      <div id="taskEvidenceGaps" class="task-diagnostics"></div>
+      <div id="taskHandoff" class="task-recheck" role="status" hidden></div>
+      <div id="unknownAction" hidden>
+        <p id="unknownApprovalInfo" class="task-recheck"></p>
+        <div class="task-tools"><button id="recoverBtn" onclick="recoverApproval()" disabled>只读核查执行效果</button></div>
+      </div>
+      <div id="recoveryResult" class="task-recheck" role="status"></div>
+      <section id="learningPanel" class="learning-panel" hidden>
+        <h2 class="section-title">命令练习</h2>
+        <div id="learningCurrent" class="task-vars"></div>
+        <p class="task-current">输入你判断应执行的命令；输错只给提示，不替你修改。提交后可用上方「交给智能体执行」继续，写操作仍需人工批准。</p>
+        <label class="task-current" for="studentCommand">你的命令</label>
+        <textarea id="studentCommand" rows="3" placeholder="自行输入命令，凭据使用 secret_ref 引用" spellcheck="false" autocomplete="off"></textarea>
+        <div class="task-tools">
+          <label for="studentDevice">目标设备</label>
+          <input type="text" id="studentDevice" aria-label="学生命令的目标设备" autocomplete="off">
+          <button id="studentSubmitBtn" onclick="submitStudentCommand()" disabled>提交命令</button>
+        </div>
+        <div id="studentResult" class="task-diagnostics" role="status" aria-live="polite"></div>
+        <details class="task-details"><summary id="learningHistoryLabel">命令提交记录</summary><pre id="learningHistory"></pre></details>
+        <details id="learningFaultDetails" class="task-details" hidden><summary id="learningFaultLabel">挑战故障状态</summary><pre id="learningFaults"></pre></details>
+      </section>
+      <div class="task-tools"><button id="recheckBtn" onclick="recheckTask()" disabled>复查完成条件</button></div>
+      <div id="taskRecheck" class="task-recheck" role="status"></div>
+    </div>
+    <div id="out"></div>
+    <section id="evidenceSection" hidden>
+      <h2 id="evidenceTitle" class="section-title">完成证据卡片</h2>
+      <div id="evidenceCards"></div>
+    </section>
+    <section id="taskExport" hidden>
+      <h2 class="section-title">轨迹导出与只读回放</h2>
+      <div class="task-tools">
+        <button id="exportJsonBtn" onclick="exportTask('json')" disabled>下载轨迹 JSON</button>
+        <button id="exportMarkdownBtn" onclick="exportTask('markdown')" disabled>下载教学 Markdown</button>
+        <button id="openReplayBtn" onclick="exportTask('replay')" disabled>打开只读回放</button>
+      </div>
+      <div id="exportResult" class="task-diagnostics" role="status"></div>
+      <div id="replayPanel" hidden>
+        <p class="task-current">以下是保存时的原始记录，不代表当前设备状态。前进、后退只切换记录，不执行工具或命令。</p>
+        <div class="task-tools">
+          <button id="replayPrevBtn" onclick="replayIndex--; renderReplay()" disabled>上一步</button>
+          <span id="replayPosition" class="task-current" role="status">0 / 0</span>
+          <button id="replayNextBtn" onclick="replayIndex++; renderReplay()" disabled>下一步</button>
+        </div>
+        <div id="replayTitle" class="task-current"></div>
+        <div id="replayRationale"></div>
+        <pre id="replayRecord" class="approval-text"></pre>
+      </div>
+    </section>
+    <div id="downloads">
+      无线实验文件：
+      <a href="/v1/topologies/wpa2.topo" download>下载 eNSP 工程文件（.topo）</a>
+      <a href="/v1/topologies/ap1-config.txt" download>下载 AP1 配置命令（.txt）</a>
+    </div>
+    <div id="ensp"></div>
+  </div>
+</div>
+<dialog id="approvalDialog" aria-labelledby="approvalTitle" aria-describedby="approvalSummary">
+  <h2 id="approvalTitle">执行前请确认</h2>
+  <p id="approvalSummary"></p>
+  <p id="approvalTarget"></p>
+  <p id="approvalAction"></p>
+  <section id="approvalClarifications" hidden aria-label="意图歧义澄清">
+    <h3>先选定意图，再批准步骤</h3>
+    <p>以下差异来自现有模拟器的实际探测。每项选择一个候选；未选定不会执行，也不会默认代选。eNSP 真机未验。</p>
+    <div id="approvalClarificationList"></div>
+  </section>
+  <section id="approvalAssessment" class="approval-assessment" aria-label="置信与风险标注">
+    <h3>置信与风险</h3>
+    <p class="meta">规则置信是现有证据强度，不是成功率；标注不会代替人工批准或原有护栏。</p>
+    <div id="approvalAssessmentOverview" class="assessment-badges"></div>
+    <div id="approvalAssessmentActions"></div>
+  </section>
+  <h3 id="approvalCommandsTitle">将执行的完整命令</h3><pre id="approvalCommands" class="approval-text"></pre>
+  <h3 id="approvalDiffTitle">与当前配置的差异</h3><pre id="approvalDiff" class="approval-text"></pre>
+  <h3>预演校验</h3><div id="approvalValidation" class="approval-validation"></div>
+  <div id="approvalBindingSection" hidden><h3>批准绑定摘要</h3><pre id="approvalBinding" class="approval-text"></pre></div>
+  <details id="approvalRevisionPanel" class="task-details">
+    <summary>先修改目标，不执行本次旧批准</summary>
+    <p>提交字段补丁后，本次旧批准自动失效；新计划仍需重新预演与人工批准。</p>
+    <label for="approvalRevisionGoal">新意图描述（可选）</label><textarea id="approvalRevisionGoal" rows="1"></textarea>
+    <label for="approvalRevisionRequirements">目标字段补丁（JSON）</label><textarea id="approvalRevisionRequirements" rows="2" spellcheck="false">{}</textarea>
+    <label for="approvalRevisionConstraints">约束字段补丁（JSON）</label><textarea id="approvalRevisionConstraints" rows="2" spellcheck="false">{}</textarea>
+    <button id="approvalRevisionBtn" onclick="reviseIntent('approvalRevision')">暂停写操作并修订</button>
+  </details>
+  <div id="approvalError" class="err" role="alert"></div>
+  <div class="approval-actions">
+    <button id="rejectBtn" class="clear" onclick="decideApproval(false)">拒绝执行</button>
+    <button id="approveBtn" onclick="decideApproval(true)">确认并执行</button>
+  </div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+async function callApi(method,path,body){
+  const opt={method,headers:{'Content-Type':'application/json'}};
+  if(body!==undefined) opt.body=JSON.stringify(body);
+  const r=await fetch(path,opt), result=await r.json();
+  if(!r.ok) throw new Error(result.error||'请求失败（HTTP '+r.status+'）');
+  return result;
+}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function valueText(value){return typeof value==='string'?value:JSON.stringify(value??'未记录',null,2);}
+function addRationale(parent,rationale){
+  const r=rationale||{}, details=document.createElement('details'), summary=document.createElement('summary'), text=document.createElement('pre');
+  details.className='step-why'; summary.textContent='为什么';
+  text.textContent='网络概念：'+(r.network_concept||'尚未记录技术依据')
+    +'\n为什么现在执行：'+(r.why_now||'尚未记录')+'\n省略此步的影响：'+(r.if_omitted||'尚未记录');
+  details.append(summary,text); parent.appendChild(details); return details;
+}
+const taskLabels={idle:'空闲',running:'运行中',pending_approval:'等待人工批准',replanning:'意图已修订，写操作暂停',ready_to_finish:'待收尾',completed:'已完成',drifted:'环境已偏离',
+  stopped:'已停止',effect_unknown:'执行效果未知',pending:'待执行',active:'当前',obsolete:'目标已删除',troubleshooting:'B 排错',cross_tool:'C 联动',hardening:'D 加固'};
+const modeLabels={demo:'演示',guided:'引导',challenge:'挑战'};
+let running=false, taskBusy=false, approvalBusy=false, currentTask=null, pendingApproval=null, unknownApproval=null, taskTimer=null;
+let replayItems=[], replayIndex=0, selfCheckReport=null, selfCheckBusy=false;
+let clarificationApprovalId=null, clarificationChoices={};
+async function runSelfCheck(refresh=false){
+  selfCheckBusy=true; updateControls();
+  $('selfCheckResult').textContent='正在检查模型、工具服务与待处理任务……';
+  try{
+    selfCheckReport=await callApi(refresh?'POST':'GET','/v1/system/check',refresh?{refresh:true}:undefined);
+  }catch(e){
+    selfCheckReport={type:'startup_self_check',ok:false,mode:'未确认',checked_at:new Date().toISOString(),diagnostics_redacted:true,
+      checks:[{id:'tool_service',label:'工具服务',ok:false,detail:'本地工具API无法连接或未提供自检接口；模型与任务状态未验',
+        repair:'启动本项目的启动.bat或python server.py并保持窗口开启；核对页面对应端口，再重新自检'}],
+      note:'仅记录本次页面连接失败，不导出输入框、密码、请求原文或旧任务；eNSP真机未验。'};
+  }finally{
+    $('selfCheckResult').textContent=(selfCheckReport.ok?'自检通过':'自检有待处理项')+' · 当前模式：'+selfCheckReport.mode+'\n'
+      +selfCheckReport.checks.map(item=>(item.ok?'通过':'待处理')+' · '+item.label+'：'+item.detail+(item.ok?'':'\n修复建议：'+item.repair)).join('\n')
+      +'\n诊断已脱敏；模拟不证明eNSP真机。';
+    selfCheckBusy=false; updateControls();
+  }
+}
+function exportDiagnostics(){
+  if(!selfCheckReport) return;
+  const blob=new Blob([JSON.stringify({diagnostics:selfCheckReport,diagnostics_redacted:true},null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  link.href=url; link.download='intent-diagnostics.json';
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function updateControls(){
+  $('selfCheckBtn').disabled=selfCheckBusy||running||taskBusy||Boolean(pendingApproval)||Boolean(unknownApproval);
+  $('diagnosticsBtn').disabled=selfCheckBusy||!selfCheckReport;
+  const busy=running||taskBusy||Boolean(pendingApproval)||Boolean(unknownApproval)||currentTask?.status==='effect_unknown';
+  $('runBtn').disabled=busy; $('clearBtn').disabled=busy; $('restoreBtn').disabled=busy;
+  $('recheckBtn').disabled=busy||!currentTask||!['completed','drifted'].includes(currentTask.status);
+  $('modeSelect').disabled=busy||Boolean(currentTask&&currentTask.status!=='idle');
+  $('saveSecretBtn').disabled=busy; $('secretRef').disabled=busy; $('secretValue').disabled=busy;
+  const practice=currentTask&&['guided','challenge'].includes(currentTask.mode)&&['running','ready_to_finish'].includes(currentTask.status);
+  $('studentSubmitBtn').disabled=busy||!practice; $('studentCommand').disabled=busy||!practice; $('studentDevice').disabled=busy||!practice;
+  $('recoverBtn').disabled=taskBusy||approvalBusy||!unknownApproval;
+  for(const id of ['exportJsonBtn','exportMarkdownBtn','openReplayBtn']) $(id).disabled=busy||currentTask?.status!=='completed';
+  const canRevise=currentTask&&['running','pending_approval','ready_to_finish','completed','drifted','replanning'].includes(currentTask.status)&&!unknownApproval;
+  for(const id of ['revisionBtn','approvalRevisionBtn']) $(id).disabled=selfCheckBusy||taskBusy||approvalBusy||!canRevise;
+  const watching=running||pendingApproval||(currentTask&&['running','pending_approval','replanning'].includes(currentTask.status));
+  if(watching&&!taskTimer) taskTimer=setInterval(refreshTaskState,1000);
+  if(!watching&&taskTimer){ clearInterval(taskTimer); taskTimer=null; }
+}
+function renderApproval(approval){
+  pendingApproval=approval||null;
+  const dialog=$('approvalDialog');
+  if(!approval){ if(dialog.open) dialog.close(); updateControls(); return; }
+  const preview=approval.preview||{}, validation=preview.validation||{}, decision=approval.kind==='decision_point';
+  const clarifications=preview.clarifications||[], clarificationList=$('approvalClarificationList');
+  if(clarificationApprovalId!==approval.id){ clarificationApprovalId=approval.id; clarificationChoices={}; }
+  $('approvalClarifications').hidden=clarifications.length===0; clarificationList.replaceChildren();
+  for(const point of clarifications){
+    const group=document.createElement('fieldset'), title=document.createElement('legend'), basis=document.createElement('p');
+    group.className='clarification-point'; group.dataset.pointId=point.id; title.textContent=point.question;
+    basis.textContent='检测依据：'+valueText(point.basis); group.append(title,basis);
+    for(const candidate of point.candidates){
+      const label=document.createElement('label'), input=document.createElement('input'), name=document.createElement('strong');
+      label.className='clarification-choice'; input.type='radio'; input.name=point.id; input.value=candidate.id;
+      input.checked=clarificationChoices[point.id]===candidate.id; input.disabled=approvalBusy||approval.status==='executing';
+      input.addEventListener('change',()=>{
+        clarificationChoices[point.id]=candidate.id;
+        $('approveBtn').disabled=approvalBusy||approval.status==='executing'||validation.ok!==true||clarifications.some(item=>!clarificationChoices[item.id]);
+      });
+      name.textContent=candidate.label; label.append(input,name);
+      const landing=document.createElement('pre'), behavior=document.createElement('p'), scope=document.createElement('p');
+      landing.className='approval-text'; landing.textContent='落点：'+valueText(candidate.landing)+'\n原工具操作：'+valueText(candidate.actions);
+      const example=point.differences[0];
+      behavior.textContent='实际差异示例 · '+example.probe+'：'+valueText(example[candidate.id]);
+      scope.textContent=candidate.execution_note||'原模拟器实跑；选定后仍须原写批准。'; label.append(landing,behavior,scope); group.append(label);
+    }
+    const details=document.createElement('details'), summary=document.createElement('summary'), evidence=document.createElement('pre');
+    summary.textContent='查看全部实际行为差异'; evidence.className='approval-text'; evidence.textContent=valueText(point.differences);
+    details.append(summary,evidence); group.append(details); clarificationList.append(group);
+  }
+  $('approvalTitle').textContent=decision?'执行此步骤前请确认':'执行前请确认';
+  $('approvalCommandsTitle').textContent=decision?'批准范围':'将执行的完整命令';
+  $('approvalDiffTitle').textContent=decision?'本步骤计划的操作':'与当前配置的差异';
+  $('approvalSummary').textContent=preview.summary||'此操作尚未执行，请先检查预演，再决定是否批准。';
+  $('approvalTarget').textContent='目标：'+(preview.target||approval.target||'未说明');
+  $('approvalAction').textContent=decision?'批准步骤提案（不执行命令）'+(preview.branch_choice?' · 分支提案：'+preview.branch_choice:'')
+    :'动作：'+approval.tool+' '+JSON.stringify(approval.arguments||{});
+  const assessment=preview.assessment, overview=$('approvalAssessmentOverview'), actions=$('approvalAssessmentActions');
+  overview.replaceChildren(); actions.replaceChildren();
+  if(assessment){
+    for(const [kind,label,value] of [['confidence','整单最低置信',assessment.overview.confidence],['risk','整单最高风险',{level:assessment.overview.risk}]]){
+      const badge=document.createElement('span');
+      badge.className='assessment-badge '+(kind==='confidence'&&value.level==='低'?'confidence-low':kind==='risk'&&value.level==='高'?'risk-high':'');
+      badge.dataset[kind]=value.level;
+      badge.textContent=(kind==='confidence'&&value.level==='低'||kind==='risk'&&value.level==='高'?'⚠ ':'')+label+'：'+value.level+(kind==='confidence'?'（'+value.score+'/100）':'');
+      overview.appendChild(badge);
+    }
+    const scope=document.createElement('p'); scope.className='assessment-reason'; scope.textContent=assessment.overview.scope_reason; actions.appendChild(scope);
+    assessment.actions.forEach((action,index)=>{
+      const row=document.createElement('article'), title=document.createElement('h4'), badges=document.createElement('div');
+      row.className='assessment-action'; row.dataset.tool=action.tool;
+      title.textContent='动作 '+(index+1)+' · '+action.tool+' '+JSON.stringify(action.arguments);
+      badges.className='assessment-badges';
+      for(const [kind,value] of [['confidence',action.confidence],['risk',action.risk]]){
+        const badge=document.createElement('span');
+        badge.className='assessment-badge '+(kind==='confidence'&&value.level==='低'?'confidence-low':kind==='risk'&&value.level==='高'?'risk-high':'');
+        badge.dataset[kind]=value.level;
+        badge.textContent=(kind==='confidence'&&value.level==='低'||kind==='risk'&&value.level==='高'?'⚠ ':'')+value.level+(kind==='confidence'?'置信 · '+value.score+'/100':'风险');
+        badges.appendChild(badge);
+      }
+      row.append(title,badges);
+      const reasons=[['置信依据',action.confidence.signals.map(signal=>signal.label+' '+signal.points+'/'+signal.weight+'：'+signal.reason).concat(action.confidence.caps).join('\n')],
+        ['风险依据',action.risk.rules.map(rule=>rule.reason).join('；')],
+        ['执行前证据',action.evidence.source+' · '+(action.evidence.provenance.source_level||'未确认来源')+' · '+(action.evidence.provenance.collected_at||'未采集')+'\n'+action.evidence.summary],
+        ['预期影响面',action.impact.summary]];
+      for(const [label,text] of reasons){
+        const line=document.createElement('p'); line.className='assessment-reason'; line.textContent=label+'：'+text; row.appendChild(line);
+      }
+      actions.appendChild(row);
+    });
+  }else actions.textContent='此历史批准请求未附规则标注，不推测置信与风险。';
+  $('approvalCommands').textContent=preview.commands||'（未提供命令，不能批准）';
+  $('approvalDiff').textContent=preview.diff||'（无差异）';
+  $('approvalValidation').textContent=(validation.ok?'预演校验通过':'预演校验未通过')
+    +(validation.errors&&validation.errors.length?'\n'+validation.errors.join('\n'):'');
+  $('approvalBindingSection').hidden=preview.binding==null;
+  $('approvalBinding').textContent=preview.binding==null?'':valueText(preview.binding);
+  const executing=approval.status==='executing';
+  $('approveBtn').disabled=approvalBusy||executing||validation.ok!==true||clarifications.some(point=>!clarificationChoices[point.id]);
+  $('rejectBtn').disabled=approvalBusy||executing;
+  $('approveBtn').textContent=executing?'正在执行……':decision?'批准步骤提案':'确认并执行';
+  if(!dialog.open){ $('approvalError').textContent=''; dialog.showModal(); dialog.scrollTop=0; }
+  updateControls();
+}
+function renderTaskState(task){
+  const changed=task?.id!==currentTask?.id;
+  if(changed){
+    $('studentCommand').value=''; $('studentResult').textContent='';
+    $('studentDevice').value=task?.constraints?.allowed_devices?.[0]||(task?.scenario==='tcp'?'R1':'AP1');
+    $('recoveryResult').textContent=''; $('exportResult').textContent=''; $('revisionResult').textContent='';
+    for(const prefix of ['revision','approvalRevision']){
+      $(prefix+'Goal').value=''; $(prefix+'Requirements').value='{}'; $(prefix+'Constraints').value='{}';
+    }
+  }
+  if(changed||task?.status!=='completed'){
+    replayItems=[]; replayIndex=0; $('replayPanel').hidden=true;
+    $('replayRecord').textContent=''; $('replayRationale').replaceChildren();
+  }
+  currentTask=task||null;
+  const clarificationHistory=(task?.steps||[]).flatMap(step=>step.clarifications||[]);
+  $('taskClarifications').hidden=clarificationHistory.length===0;
+  $('taskClarificationHistory').textContent=clarificationHistory.length?valueText(clarificationHistory):'';
+  unknownApproval=task&&(task.approvals||[]).find(a=>['effect_unknown','unknown'].includes(a.status))||null;
+  renderApproval(task&&(task.approvals||[]).find(a=>['pending','executing'].includes(a.status)));
+  const box=$('taskState'), completed=task?.status==='completed';
+  $('evidenceSection').hidden=!completed; $('taskExport').hidden=!completed;
+  $('learningPanel').hidden=!task||!['guided','challenge'].includes(task.mode);
+  if(!task||task.status==='idle'){ box.style.display='none'; return; }
+  box.style.display='block'; box.classList.toggle('drifted',task.status==='drifted');
+  $('modeSelect').value=task.mode||'demo';
+  $('taskMeta').textContent=(task.scenario||'未识别')+' · '+(modeLabels[task.mode]||'演示')+' · '+(taskLabels[task.status]||task.status);
+  $('taskId').textContent='任务编号：'+task.id+' · 意图版本：v'+task.version;
+  const revision=task.intent_revision;
+  $('taskRevision').textContent=revision
+    ? '意图 v'+revision.from_version+' → v'+task.version+' · '+(revision.write_paused?'新写操作已暂停':'局部重规划已提交')
+      +'\n受影响步骤：'+(revision.affected_steps.join('、')||'无')+'；保留步骤：'+(revision.retained_steps.join('、')||'无')
+      +'\n失效旧批准：'+(revision.invalidated_approvals.join('、')||'无')
+      +'\n差异：'+JSON.stringify(revision.diff,null,2)+'\n旧记录只证明当时成功；是否支持新意图见各步标记。'
+    : '';
+  const backend=task.backend||{};
+  $('taskProvenance').textContent='执行后端：'+(backend.mode||'未提供')+' · 证据来源等级：'+(backend.source_level||'未提供')
+    +'\n结论等级：'+(task.conclusion_level||'尚未形成完成结论');
+  $('taskConclusion').textContent=task.summary||'';
+  const blocks=task.specification_blocks||[], blockList=$('specificationBlockList');
+  $('specificationBlocks').hidden=!blocks.length; blockList.replaceChildren();
+  for(const block of blocks){
+    const item=document.createElement('article'), title=document.createElement('div'), action=document.createElement('p');
+    item.className='step'; item.dataset.specificationId=block.id; title.className='t'; action.className='task-diagnostics';
+    title.textContent='步骤 '+(block.step_index??'未指定')+' · '+block.at+' · '+(block.phase==='planning'?'计划校验':'执行前校验')+'拦截 · '+block.id;
+    action.textContent='动作：'+block.action.tool+' '+JSON.stringify(block.action.arguments)+'\n未发送命令；意图版本：v'+block.task_version;
+    item.append(title,action);
+    for(const deviation of block.deviations){
+      const line=document.createElement('p'); line.className='task-recheck specification-deviation'; line.dataset.parameter=deviation.parameter;
+      line.textContent='参数：'+deviation.parameter+'\n给定值：'+valueText(deviation.given_value)+'\n计划值：'+valueText(deviation.planned_value)
+        +'\n来源：'+deviation.source+' · '+deviation.source_parameter;
+      item.appendChild(line);
+    }
+    blockList.appendChild(item);
+  }
+  const ledger=task.subgoal_ledger, subgoals=ledger?.items||[], subgoalList=$('subgoalList');
+  $('subgoalLedger').hidden=!ledger; subgoalList.replaceChildren();
+  $('subgoalSummary').textContent=ledger
+    ? subgoals.length?'已完成 '+subgoals.filter(item=>item.status==='completed').length+' / '+subgoals.length+' · 账本版本：v'+ledger.task_version
+      :'无可分解子目标；空账本不拦截，仍须核验独立验证清单。'
+    : '';
+  const subgoalLabels={not_started:'未开始',in_progress:'进行中',completed:'已完成'};
+  for(const subgoal of subgoals){
+    const item=document.createElement('article'), title=document.createElement('div'), proof=document.createElement('p');
+    item.className='step'; item.dataset.subgoalId=subgoal.id; item.dataset.status=subgoal.status;
+    title.className='t'; title.textContent=subgoal.title+' · '+subgoalLabels[subgoal.status]; proof.className='task-diagnostics';
+    proof.textContent='来源：'+subgoal.source.plan+' · '+subgoal.source.success_criterion
+      +(subgoal.source.requirements.length?' · '+subgoal.source.requirements.join('、'):'')
+      +'\n完成证据：'+(subgoal.evidence_ids.length?subgoal.evidence_ids.join('、'):'尚无完成证据');
+    item.append(title,proof); subgoalList.appendChild(item);
+  }
+  const gate=task.submission_gate, verification=task.verification_checklist, verificationList=$('verificationList'), metrics=task.process_metrics;
+  $('submissionGate').hidden=!ledger&&!gate; verificationList.replaceChildren();
+  $('submissionResult').textContent=gate
+    ? (gate.allowed?'提交已放行':'提交被拦')+' · '+gate.origin+' · v'+gate.task_version+' · '+gate.at
+      +'\n未完成子目标：'+(gate.unmet.subgoals.length?gate.unmet.subgoals.map(item=>item.title+'（'+subgoalLabels[item.status]+'）').join('；'):'无')
+      +'\n未过验证项：'+(gate.unmet.verification.length?gate.unmet.verification.map(item=>item.title+'：'+item.reason).join('；'):'无')
+    : task.constraints?.read_only?'只读任务不受提交门控影响。':'尚未请求完成提交；由智能体决定后续工作。';
+  const verificationLabels={passed:'通过',failed:'未过',pending:'未验证',not_applicable:'不适用'};
+  for(const check of verification?.items||[]){
+    const line=document.createElement('p'); line.className='task-diagnostics'; line.dataset.checkId=check.id; line.dataset.status=check.status;
+    line.textContent=check.title+' · '+verificationLabels[check.status]+'\n依据：'+check.reason
+      +(check.condition?'\n判据：'+check.condition.tool+'.'+check.condition.path+' = '+valueText(check.condition.equals):'')
+      +(check.evidence_ids?.length?'\n证据：'+check.evidence_ids.join('、'):'');
+    verificationList.appendChild(line);
+  }
+  if(!verification) verificationList.textContent='提交前按原独立回读口径逐项核验；尚未生成清单，不默认通过。';
+  $('processMetrics').textContent=metrics
+    ? '验证动作：'+metrics.verification_actions+' / '+metrics.total_actions+'（'+(metrics.verification_action_ratio*100).toFixed(2)+'%）'
+      +'\n提交结果：放行 '+metrics.submissions.allowed+'、被拦 '+metrics.submissions.blocked+'、错误提交 '+metrics.submissions.incorrect
+      +'\n错误提交率：'+(metrics.incorrect_submission_rate===null?'不适用（尚无放行提交）':(metrics.incorrect_submission_rate*100).toFixed(2)+'%')
+    : '此历史任务没有过程指标，不补造计数。';
+  $('submissionHistory').textContent=task.submission_history?.length?valueText(task.submission_history):'尚无提交记录。';
+  const current=(task.steps||[]).find(s=>s.index===task.current_step);
+  $('taskCurrent').textContent=current
+    ? '当前步骤：'+current.index+' / '+task.steps.length+' · '+current.name
+    : completed?'当前步骤：主干步骤已全部验证'
+    : task.status==='drifted'?'当前步骤：已完成任务出现偏离，等待重新处理'
+    : '当前步骤：'+(taskLabels[task.status]||task.status);
+  const steps=$('taskSteps');
+  const expanded=new Set(changed?[]:Array.from(steps.querySelectorAll('.step-why[open]'),el=>el.dataset.step));
+  steps.replaceChildren();
+  (task.steps||[]).forEach(step=>{
+    const item=document.createElement('div'), tag=document.createElement('span');
+    item.className='planned-step'; item.dataset.step=step.index;
+    tag.className='task-step '+step.status;
+    tag.textContent=step.index+'. '+step.name+' · '+(taskLabels[step.status]||step.status);
+    const applicability=task.step_applicability?.[String(step.index)];
+    if(applicability) tag.textContent+=' · '+(applicability.historically_succeeded?'当时成功过':'尚无历史成功')+' / '+(applicability.supports_current_intent?'仍支持新意图':'需为新意图重新验证');
+    if(task.decision_plan?.required&&task.decision_plan.pending_steps.includes(step.index)) tag.textContent+=' · 待智能体预标注';
+    item.appendChild(tag);
+    const why=addRationale(item,step.rationale);
+    why.dataset.step=String(step.index); why.open=expanded.has(String(step.index));
+    (step.decision_points||[]).forEach(point=>{
+      const marker=document.createElement('div'); marker.className='decision-point'; marker.dataset.kind=point.kind;
+      marker.textContent='需批准 · '+({write:'写操作',credential:'涉及凭据',branch:'分支选择'}[point.kind]||point.kind)+'：'+point.reason
+        +(point.kind==='branch'&&step.branch_choice?' · 提案：'+step.branch_choice:'');
+      item.appendChild(marker);
+    });
+    steps.appendChild(item);
+  });
+  const variables=task.variables||{};
+  $('taskVariables').textContent='环境变量：'+JSON.stringify(variables,null,2);
+  const history=(task.branch&&task.branch.history)||[];
+  const latest=history[history.length-1];
+  $('taskBranch').textContent='分支走向：'+(history.length?history.map(item=>item.branch).join(' → '):'尚未选择')
+    +(latest?'（当前 '+latest.branch+'：'+latest.reason+'）':'');
+  $('taskCriteria').textContent='约束：'+JSON.stringify(task.constraints||{},null,2)
+    +'\n成功判据：'+JSON.stringify(task.success_criteria||[],null,2);
+  $('taskDiagnostics').textContent=(task.steps||[]).filter(s=>s.diagnostics).map(s=>{
+    const d=s.diagnostics, results=d.results||[];
+    return '第 '+s.index+' 步诊断：'+results.length+' / '+(d.checks||[]).length
+      +'\n'+results.map(r=>(r.title||r.id)+'：'+r.outcome).join('\n');
+  }).join('\n');
+  const gaps=task.evidence_gaps||[], handoff=task.handoff||{};
+  $('taskEvidenceGaps').textContent='证据缺口：'+(gaps.length?valueText(gaps):'未报告');
+  $('taskHandoff').hidden=!(task.stop_reason||task.handoff||['stopped','effect_unknown'].includes(task.status));
+  $('taskHandoff').textContent='停止原因：'+valueText(task.stop_reason)+'\n'+[
+    ['已证明',handoff.proved],['未证明',handoff.unproved],['阻断条件',handoff.blocked_condition],
+    ['需人工补充的观测',handoff.human_observation_needed],['恢复条件',handoff.resume_when]
+  ].map(([label,value])=>label+'：'+valueText(value)).join('\n');
+  $('unknownAction').hidden=!unknownApproval;
+  $('unknownApprovalInfo').textContent=unknownApproval
+    ? '批准编号：'+unknownApproval.id+' · 动作：'+unknownApproval.tool+'\n执行效果尚不明确，不能直接重试。只读核查不会重发命令。':'';
+  const learning=task.learning||{}, submissions=learning.submissions||[], faults=learning.faults||[];
+  $('learningCurrent').textContent=(modeLabels[task.mode]||'演示')+'模式 · '+$('taskCurrent').textContent
+    +(current?'\n本步期望：'+valueText((task.success_criteria||[])[current.index-1]):'');
+  $('learningHistoryLabel').textContent='命令提交记录（'+submissions.length+'）';
+  $('learningHistory').textContent=submissions.length?valueText(submissions):'尚未提交命令';
+  const submitted=submissions[submissions.length-1], submittedApproval=(task.approvals||[]).find(a=>a.id===submitted?.approval_id);
+  if(submittedApproval){
+    $('studentResult').textContent=({pending:'命令待批准（尚未执行），请核对预演后确认。',executing:'命令正在发送，执行效果等待回读。',
+      approved:'命令已执行；动作回读已确认，任务是否通过仍以独立判据为准。',rejected:'命令已拒绝，未执行。',
+      invalidated:'原批准已失效，未发送命令；请重新预演。',expired:'批准已过期，未执行命令。',
+      superseded:'只读核对仅确认部分效果；原批准不再复用，剩余变更须重新预演。',
+      effect_unknown:'执行效果未知，不要重试；请先只读核查执行效果。'})[submittedApproval.status]||'批准状态：'+submittedApproval.status;
+  }
+  $('learningFaultDetails').hidden=task.mode!=='challenge';
+  $('learningFaultLabel').textContent='挑战故障状态（'+faults.length+'）';
+  $('learningFaults').textContent=faults.length?valueText(faults):'尚未收到故障记录，以服务端验证为准';
+  $('evidenceCards').replaceChildren();
+  if(completed){
+    $('evidenceTitle').textContent='完成证据卡片 · 结论等级：'+(task.conclusion_level||'未提供');
+    for(const card of task.evidence_cards||[]){
+      const item=document.createElement('div'), title=document.createElement('div'), content=document.createElement('div'), proof=card.evidence||{};
+      item.className='step evidence-card'; title.className='t'; content.className='o';
+      title.textContent='第 '+card.step+' 步';
+      content.textContent=[['网络原理',card.principle],['成功条件',card.success_condition],['假设',card.hypothesis],
+        ['观测',card.observation],['判定',card.supports===true?'支持该假设':card.supports===false?'不支持该假设':card.supports],
+        ['证据来源等级',proof.source_level],['观测对象',proof.object],['任务编号',proof.task_id],
+        ['采集批次',proof.batch_id],['采集时间',proof.collected_at]
+      ].map(([label,value])=>label+'：'+valueText(value)).join('\n');
+      item.append(title,content); $('evidenceCards').appendChild(item);
+    }
+    if(!task.evidence_cards?.length) $('evidenceCards').textContent='此检查点没有保存证据卡片；不能补作证据。';
+  }
+  const recheck=task.recheck;
+  $('taskRecheck').textContent=recheck
+    ? (recheck.suggestion||'复查结果：'+(taskLabels[recheck.status]||recheck.status||taskLabels[task.status]))
+      +'\n'+JSON.stringify(recheck.results||[],null,2)
+    : (task.status==='drifted'?'环境已偏离完成条件，请复查并按建议重新处理。':'');
+}
+async function refreshTaskState(){
+  try{
+    const state=await callApi('GET','/v1/state'); renderTaskState(state.task);
+    $('taskNotice').textContent=''; return state.task;
+  }catch(e){ $('taskNotice').textContent='任务状态读取失败：'+e.message; return null; }
+}
+async function decideApproval(approved){
+  if(!pendingApproval||approvalBusy||pendingApproval.status==='executing') return;
+  const decision=pendingApproval.kind==='decision_point';
+  approvalBusy=true; $('approvalError').textContent=''; renderApproval(pendingApproval);
+  try{
+    const result=await callApi('POST','/v1/approvals/decide',{approval_id:pendingApproval.id,approved,
+      ...(approved&&pendingApproval.preview?.clarifications?.length?{clarification_choices:{...clarificationChoices}}:{})});
+    if(!result.ok&&result.specification_blocked) await refreshTaskState();
+    if(!result.ok) throw new Error(result.error||'批准操作未成功');
+    await refreshTaskState();
+    if(!running) $('status').textContent=approved
+      ? decision?'已批准步骤提案；尚未执行命令':'已确认执行；实际结果请查看任务记录'
+      : decision?'已拒绝步骤提案；该步骤未执行':'已拒绝执行；该动作未执行';
+  }catch(e){ $('approvalError').textContent=e.message; }
+  finally{ approvalBusy=false; renderApproval(pendingApproval); }
+}
+async function reviseIntent(prefix='revision'){
+  if($(prefix+'Btn').disabled) return;
+  taskBusy=true; updateControls();
+  try{
+    const payload={task_id:currentTask.id,version:currentTask.version,
+      requirements:JSON.parse($(prefix+'Requirements').value),constraints:JSON.parse($(prefix+'Constraints').value)};
+    const goal=$(prefix+'Goal').value.trim(); if(goal) payload.goal=goal;
+    const result=await callApi('POST','/v1/tasks/revise',payload);
+    if(!result.ok) throw new Error(result.error||'修订未接受，旧目标未变');
+    if(result.task){ renderTaskState(result.task); $('goal').value=result.task.goal; }
+    $('revisionResult').textContent=result.no_change?'目标与约束未变；仍为 v'+result.task_version
+      :'已修订为 v'+result.task_version+'；新写操作暂停，旧批准不可再用，等待智能体局部重规划。';
+    $('approvalError').textContent='';
+  }catch(e){
+    const text=e instanceof SyntaxError?'修订未提交：请输入合法 JSON 字段补丁，不填写明文密码。':'修订未接受：'+e.message;
+    $('revisionResult').textContent=text; if(prefix==='approvalRevision') $('approvalError').textContent=text;
+  }finally{ taskBusy=false; updateControls(); }
+}
+async function restoreTask(){
+  if($('restoreBtn').disabled) return;
+  const task_id=$('restoreId').value.trim();
+  if(!task_id){ $('taskNotice').textContent='请先输入任务编号'; return; }
+  taskBusy=true; updateControls();
+  try{
+    const result=await callApi('POST','/v1/tasks/restore',{task_id});
+    if(!result.ok) throw new Error(result.error||'任务恢复失败');
+    renderTaskState(result.task); $('goal').value=result.task.goal||'';
+    $('out').replaceChildren(); $('downloads').style.display='none';
+    $('ensp').style.display='none'; if(enspTimer){ clearInterval(enspTimer); enspTimer=null; }
+    $('taskNotice').textContent=''; $('status').className='';
+    $('status').textContent='已恢复检查点；步骤与分支历史如下，尚未自动执行新动作';
+  }catch(e){ $('taskNotice').textContent=e.message; }
+  finally{ taskBusy=false; updateControls(); }
+}
+async function recheckTask(){
+  if(running||taskBusy||pendingApproval) return;
+  taskBusy=true; updateControls();
+  try{
+    const result=await callApi('POST','/v1/tasks/recheck',{});
+    if(!result.ok) throw new Error(result.error||'复查失败');
+    if(result.task) renderTaskState(result.task); else await refreshTaskState();
+    $('taskRecheck').textContent=(result.suggestion||(result.status==='drifted'?'环境已偏离完成条件':'完成条件复查通过'))
+      +'\n'+JSON.stringify(result.results||[],null,2);
+    $('status').className=result.status==='drifted'?'':'done';
+    $('status').textContent=result.status==='drifted'?'发现环境偏离；未自动修改环境':'完成条件复查通过';
+    $('taskNotice').textContent='';
+  }catch(e){ $('taskNotice').textContent=e.message; }
+  finally{ taskBusy=false; updateControls(); }
+}
+async function saveSecret(){
+  if($('saveSecretBtn').disabled) return;
+  const payload={secret_ref:$('secretRef').value.trim(),secret_value:$('secretValue').value};
+  $('secretValue').value='';
+  if(!payload.secret_ref||!payload.secret_value){ $('secretResult').textContent='请填写凭据引用和密码；密码需重新输入。'; return; }
+  taskBusy=true; $('secretResult').textContent='正在保存本地凭据……'; updateControls();
+  try{
+    const result=await callApi('POST','/v1/secrets',payload);
+    if(result.ok===false) throw new Error('凭据保存失败');
+    $('secretResult').textContent='已保存凭据引用：'+(result.secret_ref||payload.secret_ref)+'；密码不回显。';
+  }catch(e){ $('secretResult').textContent='凭据保存失败，请检查本地服务与引用后重新输入密码。'; }
+  finally{ taskBusy=false; updateControls(); }
+}
+async function submitStudentCommand(){
+  if($('studentSubmitBtn').disabled) return;
+  const command=$('studentCommand').value;
+  if(!command.trim()){ $('studentResult').textContent='请先自行输入命令'; return; }
+  const device=$('studentDevice').value.trim()||currentTask.constraints?.allowed_devices?.[0]||(currentTask.scenario==='tcp'?'R1':'AP1');
+  taskBusy=true; $('studentResult').textContent='正在校验命令……'; updateControls();
+  try{
+    const result=await callApi('POST','/v1/learning/command',{command,device});
+    $('studentResult').textContent=[
+      result.approval_required?'命令待批准（尚未执行）':result.correct===true?'命令校验通过':result.correct===false?'命令不正确；未替你修改':result.ok?'命令已提交':'命令未接受',
+      result.hint?'提示：'+result.hint:'', result.error?'原因：'+result.error:'',
+      result.approval_required?'写操作尚未执行，请在批准窗口确认。':'后续由你点击「交给智能体执行」继续，不会自动运行。'
+    ].filter(Boolean).join('\n');
+    if(result.approval_required&&result.approval) renderApproval(result.approval);
+    await refreshTaskState();
+  }catch(e){ $('studentResult').textContent='命令提交失败：'+e.message; }
+  finally{ taskBusy=false; updateControls(); }
+}
+async function recoverApproval(){
+  if($('recoverBtn').disabled) return;
+  const approval_id=unknownApproval.id;
+  taskBusy=true; $('recoveryResult').textContent='正在只读核查；不会重发命令……'; updateControls();
+  try{
+    const result=await callApi('POST','/v1/tools/call',{tool:'recover_action',arguments:{approval_id}});
+    $('recoveryResult').textContent='只读核查结果：\n'+valueText(result);
+    await refreshTaskState();
+  }catch(e){ $('recoveryResult').textContent='只读核查失败：'+e.message; }
+  finally{ taskBusy=false; updateControls(); }
+}
+async function exportTask(format){
+  if($('openReplayBtn').disabled) return;
+  taskBusy=true; $('exportResult').textContent='正在读取已保存的轨迹……'; updateControls();
+  try{
+    const result=await callApi('POST','/v1/tasks/export',{});
+    if(!result.ok) throw new Error(result.error||'轨迹导出失败');
+    if(format==='replay'){
+      replayItems=result.replay; replayIndex=0; renderReplay(); $('replayPanel').hidden=false;
+      $('exportResult').textContent='已载入 '+replayItems.length+' 条保存记录；仅供只读回放。';
+    }else{
+      const json=format==='json';
+      const blob=new Blob([json?JSON.stringify(result.json,null,2):result.markdown],{type:json?'application/json;charset=utf-8':'text/markdown;charset=utf-8'});
+      const url=URL.createObjectURL(blob), link=document.createElement('a');
+      link.href=url; link.download=result.json.task.id+(json?'.json':'.md');
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      $('exportResult').textContent='已生成 '+(json?'JSON':'Markdown')+' 下载；内容来自保存的轨迹。';
+    }
+  }catch(e){ $('exportResult').textContent='导出失败：'+e.message; }
+  finally{ taskBusy=false; updateControls(); }
+}
+function renderReplay(){
+  $('replayPosition').textContent=(replayItems.length?replayIndex+1:0)+' / '+replayItems.length;
+  $('replayPrevBtn').disabled=replayIndex===0; $('replayNextBtn').disabled=replayIndex>=replayItems.length-1;
+  $('replayRationale').replaceChildren();
+  const item=replayItems[replayIndex];
+  $('replayTitle').textContent=item?'任务步骤 '+item.step+' · '+item.name:'没有已保存的轨迹记录';
+  $('replayRecord').textContent=item?JSON.stringify(item.record,null,2):'';
+  if(item) addRationale($('replayRationale'),item.record.rationale);
+}
+$('approvalDialog').addEventListener('cancel',e=>{
+  e.preventDefault(); $('approvalError').textContent='请选择「'+(pendingApproval?.kind==='decision_point'?'批准步骤提案':'确认并执行')+'」或「拒绝执行」，关闭弹窗不代表批准。';
+});
+let enspTimer=null;
+async function pollEnsp(){
+  try{
+    const st=await callApi('GET','/v1/ensp/auto');
+    const el=$('ensp');
+    if(st.status==='done'){
+      el.className='ok';
+      el.textContent=st.result?.source_level==='模拟'
+        ? '模拟配置已执行（'+st.result.sent+' 条命令）。这不是 AP1 真机下发；无线认证业务以独立证据为准。'
+        : '已发送 AP1 配置并回读 SSID（'+(st.result?st.result.sent:'')+' 条命令，'+(st.result?st.result.at:'')+'）；这不等于无线认证业务已通过，仍需独立验证。';
+      clearInterval(enspTimer); enspTimer=null;
+    }else if(st.status==='pushing'){
+      el.className=''; el.textContent='⏳ 已获批准，正在下发 AP1 配置，请稍候……';
+    }else if(st.status==='detected'){
+      el.className=''; el.textContent='📡 已识别到 AP1；配置仍须预演并获人工批准后才会下发。';
+    }else if(st.status==='failed'){
+      el.className=''; el.textContent='⚠️ 智能体下发未成功：'+((st.result&&st.result.error)||'')+'。请确认 AP1 已启动完成，点「清除」后智能体会重新识别。';
+      clearInterval(enspTimer); enspTimer=null;
+    }else{
+      el.className=''; el.textContent='📡 拓扑文件已自动下载：用 eNSP 打开 wpa2-ensp.topo 并启动 AP1，智能体识别设备后会提交配置预演，待你批准后下发（Cloud1 与 Windows 网卡的桥接需在 eNSP 里绑定一次）。';
+    }
+  }catch(e){}
+}
+function showEnsp(){
+  $('ensp').style.display='block';
+  if(!enspTimer){ pollEnsp(); enspTimer=setInterval(pollEnsp,3000); }
+}
+function popTopo(){
+  const a=document.createElement('a');
+  a.href='/v1/topologies/wpa2.topo'; a.download='wpa2-ensp.topo';
+  document.body.appendChild(a); a.click(); a.remove();
+  showEnsp();
+}
+async function runAgent(){
+  if($('runBtn').disabled) return;
+  const goal=$('goal').value;
+  if(!goal.trim()){ $('status').textContent='请先输入实验意图'; return; }
+  running=true; updateControls();
+  $('status').className=''; $('status').textContent='智能体执行中，请稍候……';
+  $('out').innerHTML=''; $('downloads').style.display='none';
+  $('ensp').style.display='none'; if(enspTimer){ clearInterval(enspTimer); enspTimer=null; }
+  let stepCount=0, hasWpa2=false, topoPopped=false;
+  const renderStep=async ev=>{
+    (ev.calls||[]).forEach(c=>{
+      if(c.tool==='generate_topology' && String(c.observation||'').includes('wpa2')){
+        hasWpa2=true;
+        if(!topoPopped&&currentTask?.constraints?.environment!=='local'&&currentTask?.backend?.mode!=='mock'){
+          topoPopped=true; popTopo();
+        }
+      }
+      if(c.tool==='final_answer') return;
+      stepCount++;
+      const obs=String(c.observation||'');
+      const div=document.createElement('div');
+      div.className='step';
+      div.innerHTML='<div class="t">步骤'+stepCount+' · '+esc(c.tool)+'</div>'
+        +'<div class="a">参数：'+esc(JSON.stringify(c.args))+'</div>'
+        +'<div class="o">观察：'+esc(obs.length>260?obs.slice(0,260)+'…':obs)+'</div>';
+      $('out').appendChild(div);
+      $('status').textContent='智能体执行中……（已完成 '+stepCount+' 步）';
+      if(!$('approvalDialog').open) div.scrollIntoView({behavior:'smooth', block:'nearest'});
+    });
+    await refreshTaskState();
+  };
+  try{
+    const resp=await fetch('/v1/agent/run-stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,mode:$('modeSelect').value})});
+    if(!resp.ok) throw new Error('请求失败（HTTP '+resp.status+'）');
+    const reader=resp.body.getReader();
+    const decoder=new TextDecoder();
+    let buf='';
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      buf+=decoder.decode(value,{stream:true});
+      let idx;
+      while((idx=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,idx).trim(); buf=buf.slice(idx+1);
+        if(!line) continue;
+        const ev=JSON.parse(line);
+        if(ev.type==='step') await renderStep(ev);
+        else if(ev.type==='approval'){
+          renderApproval(ev.approval); $('status').textContent='等待人工批准；尚未执行该动作';
+          await refreshTaskState();
+        }
+        else if(ev.type==='error'){ $('out').innerHTML+='<div class="err">'+esc(ev.error)+'</div>'; $('status').textContent='运行失败'; }
+        else if(ev.type==='final'){
+          $('out').innerHTML+='<div class="answer"><b>智能体答复</b>\n'+esc(ev.answer||'')+'</div>'
+            +'<div class="meta">引擎：'+esc(ev.engine||'')+(ev.model?' · 模型：'+esc(ev.model):'')+'</div>';
+          if(hasWpa2) $('downloads').style.display='block';
+          const task=await refreshTaskState();
+          const completed=task&&task.status==='completed';
+          $('status').className=completed?'done':'';
+          $('status').textContent=completed?'已完成（结论等级：'+(task.conclusion_level||'未提供')+'）。点「清除」可以开始下一个实验'
+            : task&&task.status!=='idle'?'智能体已回复；任务尚未完成（'+(taskLabels[task.status]||task.status)+'）'
+            : '智能体已回复；请按答复补充或确认意图';
+        }
+      }
+    }
+  }catch(e){
+    $('out').innerHTML+='<div class="err">调用失败：'+esc(e.message||e)+'</div>';
+    $('status').textContent='运行失败';
+  }finally{ running=false; updateControls(); }
+}
+async function clearAll(){
+  if($('clearBtn').disabled) return;
+  taskBusy=true; updateControls();
+  try{
+    await callApi('POST','/v1/reset',{});
+    $('goal').value=''; $('out').innerHTML=''; $('downloads').style.display='none';
+    $('secretValue').value=''; $('secretResult').textContent='';
+    $('ensp').style.display='none'; if(enspTimer){ clearInterval(enspTimer); enspTimer=null; }
+    renderTaskState(null); $('taskNotice').textContent='';
+    $('status').className='done'; $('status').textContent='已清除，可以开始下一个实验';
+    $('goal').focus();
+  }catch(e){ $('taskNotice').textContent='清除失败：'+e.message; }
+  finally{ taskBusy=false; updateControls(); }
+}
+$('goal').addEventListener('keydown',e=>{ if(e.key==='Enter') runAgent(); });
+refreshTaskState();
+runSelfCheck();
+$('goal').focus();
+</script>
+</body>
+</html>

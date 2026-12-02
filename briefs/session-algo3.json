@@ -1,0 +1,16 @@
+{
+  "brief": "briefs/INTENT-ALGO3-BRIEF.md",
+  "effort": "max",
+  "marker": "命令描述索引化完成",
+  "model": "gpt-6.2-astra",
+  "module": "算法优化第 3 条：命令描述索引化（ALGO-RESEARCH 清单第 3 条 / H7）",
+  "opening_backup": "~/workspace/intent-api-backup-20261126-algo3pre（开工 SHA：lab_backend.py 1d84c4f6、server.py 0a7c86ba、llm_config.json 80ca5c18）",
+  "report": "briefs/INTENT-ALGO3-REPORT.md",
+  "round": "algo3",
+  "route": "AgentRouter 旧 key（经本机网关 127.0.0.1:8317）",
+  "sid": "0ac964ed-2e91-4ee4-85a1-72fc71ab802a",
+  "started": "2026-11-26 21:12 CST",
+  "status": "superseded",
+  "vendor_note": "2026-11-26 20:53 用户令：第 2 条做完亲验后接着往下继续。主 agent 21:0x 亲验第 2 条通过后按链条开本条；模型沿第 2 条后半程的用户令用 gpt-6.2-astra（旧 key），带 CLAUDE_CODE_MAX_CONTEXT_TOKENS=500000 启动。",
+  "note": "该会话只产出方案并停下等确认、未动代码（jsonl 止于 20:58）；2026-11-26 23:12 用户令全做不要等，改由链条会话 8a7047fc-b10f-4943-b0f3-99e36fb1a6c2 按 INTENT-ALGO-CHAIN-BRIEF.md 连做第 3–8 条。"
+}

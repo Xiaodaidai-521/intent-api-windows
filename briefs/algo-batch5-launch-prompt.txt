@@ -1,0 +1,8 @@
+开工：意图网络智能体算法优化第五批。先全文读 briefs/INTENT-ALGO-BATCH5-BRIEF.md，按简报开工即执行，不许只写方案停等。
+
+要点重申：
+- 两条按顺位做：第 1 条快照序列化与脱敏第二刀（普查引导、等价与计时双门槛、硬边界不碰 R8 冻结五函数 AST）；第 2 条检查点固定 .tmp 竞争定性（先复现、复现不了只交定性不许假称修复）。
+- 每条独立开工备份 batch5<N>pre、独立报告 briefs/INTENT-ALGO-B5<N>-REPORT.md（末行本条完成标记，必备测试账与防御自查表）；全部做完写总览 briefs/INTENT-ALGO-BATCH5-REPORT.md，末行整行「算法第五批全部完成」。
+- 每条收官必查：兼容 121/16/15/49、R8 33/33＋HTTP 8/8（参照 r8baseline）、R10 passed=true 且 still_failed 0、真模型冒烟 17/17 必跑、密钥扫描 0、llm_config.json SHA-256 不变。
+- 测试用项目 .venv/bin/python。红线：不推送、不开 PR、不发对外消息、不花钱、不动服务器、不碰 CTF/小镇/countercase；不换模型不换 key。
+- 若中途停下请示，只许是简报红线内的真阻断；一般拿不准按简报口径与既往先例自行处置并在报告披露。

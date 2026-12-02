@@ -1,0 +1,1 @@
+继续意图网络算法第三十一批（B311）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH31-BRIEF.md 执行——普查 `_persist_environment` 写路径（分段占比、临时写＋原子替换是否崩溃语义必需、同一环境文件反复写与内容相同性、跳过相同内容写的检查成本）；只普查、不解冻，B15 字段复用已淘汰、B30 跨调用携带已证伪，均不重做；三道研究门与收官全套按简报。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。分项报告 briefs/INTENT-ALGO-B311-REPORT.md，总览 briefs/INTENT-ALGO-BATCH31-REPORT.md，总览末行写「算法第三十一批全部完成」才算完。

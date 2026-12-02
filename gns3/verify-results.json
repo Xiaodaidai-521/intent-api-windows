@@ -1,0 +1,69 @@
+{
+  "project_id": "682f4e22-f2c6-4415-8717-bafc535022f5",
+  "checks": {
+    "authenticate_admin": {
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    "server_version": {
+      "ok": true,
+      "detail": "HTTP 200 version=3.0.6"
+    },
+    "create_project": {
+      "ok": true,
+      "detail": "HTTP 201 id=682f4e22-f2c6-4415-8717-bafc535022f5"
+    },
+    "list_templates": {
+      "ok": true,
+      "detail": "HTTP 200 templates=['ATM switch', 'Cloud', 'Ethernet hub', 'Ethernet switch', 'Frame Relay switch', 'NAT', 'VPCS']"
+    },
+    "vpcs_template_present": {
+      "ok": true,
+      "detail": "template_id=52136454-1f50-590a-94e4-816bd02d1062"
+    },
+    "create_node_SW1_at_100,100": {
+      "ok": true,
+      "detail": "HTTP 201 id=ee9cf725-cdec-4364-96fb-8f99328d479c x=100 y=100"
+    },
+    "create_node_PC1_at_300,100": {
+      "ok": true,
+      "detail": "HTTP 201 id=35ac9d26-5ab7-4018-b122-cd5be9ae64e5 x=300 y=100"
+    },
+    "create_node_PC2_at_500,100": {
+      "ok": true,
+      "detail": "HTTP 201 id=98b7639e-6fb3-4f05-a3dd-6826f660dcf7 x=500 y=100"
+    },
+    "placement_readback": {
+      "ok": true,
+      "detail": "readback={'SW1': (100, 100), 'PC1': (300, 100), 'PC2': (500, 100)}"
+    },
+    "create_link_SW1-PC1": {
+      "ok": true,
+      "detail": "HTTP 201 id=2c784da3-ff81-436e-9c07-ceb507bfdc11"
+    },
+    "create_link_SW1-PC2": {
+      "ok": true,
+      "detail": "HTTP 201 id=ad5fdd3a-9564-4797-9c9e-17d6fe5c1ff0"
+    },
+    "links_readback": {
+      "ok": true,
+      "detail": "HTTP 200 count=2"
+    },
+    "start_node_SW1": {
+      "ok": true,
+      "detail": "start HTTP 204 status=started console=5000 console_host=127.0.0.1"
+    },
+    "start_node_PC1": {
+      "ok": true,
+      "detail": "start HTTP 204 status=started console=5001 console_host=127.0.0.1"
+    },
+    "start_node_PC2": {
+      "ok": true,
+      "detail": "start HTTP 204 status=started console=5003 console_host=127.0.0.1"
+    },
+    "project_open": {
+      "ok": true,
+      "detail": "HTTP 200 status=opened"
+    }
+  }
+}

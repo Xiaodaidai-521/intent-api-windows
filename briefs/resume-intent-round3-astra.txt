@@ -1,0 +1,1 @@
+你被平台运行时重启中断过，现在续跑同一任务。先读 briefs/INTENT-ROUND3-BRIEF.md、第三轮清单与 briefs/INTENT-ROUND3-REPORT.md 的当前状态，再盘点 .state 落盘产物与 server.py 现状：已完成的不要重做，从中断处继续，把 12 条逐条做完并跑齐全部验证（前两轮回归双引擎、逐条专项、真模型轨迹、真截图），最后补完报告并写下完成标记「意图网络第三轮改造完成」。只改 ~/workspace/intent-api-windows/ 内文件，工具签名兼容，不做 git。

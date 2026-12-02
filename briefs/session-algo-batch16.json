@@ -1,0 +1,11 @@
+{
+  "batch": 16,
+  "brief": "briefs/INTENT-ALGO-BATCH16-BRIEF.md",
+  "model": "gpt-6.2-astra",
+  "prompt": "briefs/algo-batch16-prompt.txt",
+  "report": "briefs/INTENT-ALGO-BATCH16-REPORT.md",
+  "sid": "d043ec08-c5d9-4583-bfcb-3c1463ca54c8",
+  "started": "2026-11-30T10:13+08:00",
+  "status": "batch-done",
+  "task": "B161 grind _checkpoint encoding residual after B121 (B131 census: 141.746 ms, 53.04% of checkpoint); candidate only if real lever passes gates, else qualitative close like B111/B131/B141"
+}

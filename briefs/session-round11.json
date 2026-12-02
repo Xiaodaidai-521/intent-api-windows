@@ -1,0 +1,16 @@
+{
+  "brief": "briefs/INTENT-R11-RETRY-BRIEF.md",
+  "effort": "max",
+  "marker": "窄动作重试上限完成",
+  "model": "gpt-6.1-sol",
+  "module": "窄动作 + 重试上限 + 逐个启用（调研清单第 8 条）",
+  "opening_backup": "~/workspace/intent-api-backup-20261125-bugfix（与开工树逐文件 SHA 一致，2026-11-25 08:1x 主 agent 亲核）",
+  "report": "briefs/INTENT-R11-RETRY-REPORT.md",
+  "round": 11,
+  "route": "AgentRouter 旧 key（经本机网关 127.0.0.1:8317）",
+  "sid": "3de75e70-a80a-4923-9f65-1ecc140f856e",
+  "started": "2026-11-25 08:1x CST",
+  "status": "running",
+  "previous_sid": "7184012c-213f-4e60-9b43-cd3c3551bb54",
+  "takeover_note": "2026-11-25 12:35 原会话 --resume 失败(No deferred tool marker)，新会话接替同轮最终收官(改 R10 一案期望)，prompt=briefs/round11-r10-takeover-prompt.txt"
+}

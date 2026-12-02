@@ -1,0 +1,9 @@
+你负责意图网络智能体第四轮第一批（扩场景）的全部实施。简报在 briefs/INTENT-ROUND4-B1-BRIEF.md，先完整读简报，再读《意图网络第三轮改造清单.md》第 16 条（在 ~/workspace/goals/intent-network-api-console/files/ 下）、第三轮报告 briefs/INTENT-ROUND3-REPORT.md 的收官口径，以及现有产品代码（server.py、lab_backend.py、agent_core.py、intent_guard.py、index.html、fixtures/、evaluate_scenarios.py、scenario_cases.json），摸清 TCP/WPA2 两个既有场景的落地规格后再动手。
+
+任务：按简报逐个落地三个新场景（VLAN 划分与 Trunk → 静态路由与浮动路由 → DHCP 服务），每个场景做到与 TCP/WPA2 同规格：场景模板、fixture、回读谓词、诊断树、评测用例（含故障注入）、gpt-6.1-sol 真模型完整轨迹 1 条、模型相关 UI 子集与真实截图。一个场景自验通过再做下一个。
+
+模型口径（简报定版）：执行与真模型验证都用网关旧 key 路由的 gpt-6.1-sol；不许用 -nk 新 key、不许用 astra。遇上游 429/402/503 如实记录并在报告写明阻断，不无限重试、不换模型硬闯。
+
+硬约束都在简报里：代码克制四则、智能体驱动、产品 llm_config.json 保持 53 字节空配置、运行时配置用后清空、全树密钥复扫零命中、eNSP 真机未验不许冒充、重跑与保留如实分开标注。
+
+报告写到 briefs/INTENT-ROUND4-B1-REPORT.md；全部达标后在报告中单独一行写：意图网络第四轮第一批完成。未达标就如实写未完成状态与缺口，不许写完成标记。

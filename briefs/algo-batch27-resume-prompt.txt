@@ -1,0 +1,1 @@
+继续意图网络算法第二十七批（B271）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH27-BRIEF.md 执行——在全回归 1,136 例整套回放上实测耗时分布，按用例类型分摊墙钟并与 B201 样本估计对照，列出单例成本最高的 10 例；只普查、不解冻，淘汰候选与已保留改动均不重抽；三道研究门与收官全套按简报。普查本身计一次全回归，普查＋候选侧共 2 次即占满上限，不得再跑第三次。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。分项报告 briefs/INTENT-ALGO-B271-REPORT.md，总览 briefs/INTENT-ALGO-BATCH27-REPORT.md，总览末行写「算法第二十七批全部完成」才算完。

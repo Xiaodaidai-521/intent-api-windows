@@ -1,0 +1,1 @@
+继续意图网络算法第二十批（B201）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH20-BRIEF.md 执行——普查全回归一键回放的成本结构（按阶段/工具/用例类型分摊），与校园探针逐项对照；有真实可动项才立候选并过三道研究门，否则定性交付、产品零改动；候选若涉冻结面停下报主 agent，不自行解冻。收官全套与报告规范按简报。分项报告 briefs/INTENT-ALGO-B201-REPORT.md，总览 briefs/INTENT-ALGO-BATCH20-REPORT.md，总览末行写「算法第二十批全部完成」才算完。

@@ -1,0 +1,5 @@
+执行意图网络智能体算法第八批（一键回归入口修复批）。先完整读简报 briefs/INTENT-ALGO-BATCH8-BRIEF.md，按简报开工即执行，不要只写方案停等。
+
+本批只有一条 B81：修 R5 一键回归入口 .state/run_round5_regressions.py 在 validate_round2 阶段的失败（diagnosis-completes 检查 KeyError: 'complete'，主 agent 已在当前树与 batch7pre 双树复现、属批前既有）。先定根因再动手：产品真 bug 最小修／期望与已裁决行为冲突只改期望并逐条披露／旧驱动缺陷只改驱动取证方式、不许吞 KeyError 变绿、修后须留反例证明检查仍有牙。根因落在 R8 冻结五函数或 TOOL_DEFS 内的停下只交根因报告、不许动冻结面与 r8baseline。
+
+开工备份已在 ~/workspace/intent-api-backup-20261128-batch8pre/（含 .state 全部驱动脚本），批内再留 batch81pre 基线。报告 briefs/INTENT-ALGO-B81-REPORT.md（末行本条完成标记），总览 briefs/INTENT-ALGO-BATCH8-REPORT.md 末行整行写「算法第八批全部完成」。收官必查：一键入口全程跑通退出码 0；全回归 evaluate_scenarios 1136/1136 不回退；兼容 121/16/15/49；R8 33/33＋HTTP 8/8；R10 passed=true；真模型冒烟 17/17 必跑；密钥扫描 0；llm_config.json SHA-256 不变。测试一律用项目 .venv/bin/python。红线：不推送、不开 PR、不发对外消息、不花钱、不动服务器、不碰 CTF/小镇/countercase 仓库。

@@ -1,0 +1,12 @@
+执行意图网络智能体算法优化第三批。简报在 briefs/INTENT-ALGO-BATCH3-BRIEF.md，先完整读一遍，然后直接开工执行——不许只写方案停下等确认，逐条做完自动续下一条，不停问。
+
+本批四条（按序）：1) R8 冻结基线更新＋期望对齐（用户 2026-11-27 已裁决改基线，只动测试与基线快照、不动产品代码、不许改 r7done 备份本身）；2) 第 6 条重做：账本同步增量化；3) 第 7 条重做：门控统计增量化；4) 第 8 条重做：证据去重。
+
+纪律（简报为准，此处摘要）：
+- 每条独立快照 ~/workspace/intent-api-backup-20261127-batch3-<n>pre/、独立报告 briefs/INTENT-ALGO-B3<N>-REPORT.md、独立完成标记（标记文字见简报）。
+- 每条收官必跑：兼容 121/16/15/49（.state/run_round9_clarify_compat.py）、R10 passed=true（.state/validate_round10_failreg.py）、R8 专项 33/33＋HTTP 8/8（.state/validate_round8_ledger.py）、真模型冒烟 1 次（真实 HTTP、gpt-6.2-astra、17/17，走已授权网关线路，必跑不许跳过）、密钥扫描 0、llm_config.json 的 SHA-256 保持 80ca5c188eb81cf0b79a0d2a8e0e6495c0071ff433ab7cd71664ec55f2007bb7 不变。
+- PERSIST_LOCK 与算法第 1、2、4、5 条成果不许回退；第 1 条之后不许再改任何测试期望凑绿。
+- 某条验收修 2 次仍不过：从该条快照回滚、报告不写标记、继续下一条。
+- 测试驱动用项目 .venv/bin/python；代码克制四则＋Ponytail 增补 7 条、测试纪律照简报执行，报告必备「测试账」一行，结尾披露跳过/未验/风险。
+- 全部条目处置完后写总览 briefs/INTENT-ALGO-BATCH3-REPORT.md，最后一行写「算法第三批全部完成」。
+- 红线：不推送、不开 PR、不发对外消息、不花钱、不动服务器；模型与 key 不许自行更换；历史备份只留不删。

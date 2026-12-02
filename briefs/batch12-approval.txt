@@ -1,0 +1,14 @@
+主 agent 裁决（2026-11-28 19:1x，针对 B121 报告「待授权阻断：真模型冒烟的 R8 输入尚待主 agent 裁决」）：
+
+准许执行方用 R8「兼容」summary（.state/round8-ledger-compat-1795862458872186299/summary.json，实核 passed=true）仅作为真模型冒烟入口（validate_algo2_real.py --special-summary）的凭据。
+
+裁决依据（主 agent 已逐项核对 B121 报告与两份 summary 原件）：
+- R8 专项 summary passed=false 的唯一失败是 test_syntax_and_unchanged_tool_schema_checkpoint_approval（validate_round8_ledger.py:448 首个 _checkpoint 比对），即用户 2026-11-28 18:30 裁决解冻的那一项；单元 32/33、HTTP 8/8（48/48 请求 200）其余全过；四函数＋TOOL_DEFS 与批内基线 5/5 AST、5/5 源码段字节相同，r8baseline 未动，llm_config.json SHA 与开工一致。
+- 候选本身已过三道门：等价 93/93 逐字节同、交错中位 613,753,993.5→567,356,942.0 ns（−7.56%）、R5 全回归 1136/1136、兼容 121/16/15/49、R10 passed=true。
+
+限制：
+- 该 compat summary 只作冒烟启动凭据，不代替 R8 专项报告、不改其 passed=false；不改驱动、基线、网关与任何验收口径。
+- 冒烟本身仍须实跑 17/17 才算过；若冒烟未过，候选照旧回滚、定性交付。
+- 报告总览须保留「R8 解冻例外单列」与本裁决的引用。
+
+本裁决属第十二批简报已授权的主 agent 裁决范围（简报「最终由主 agent 按本简报裁决」），不是改门槛；未改任何验收标准，未涉及钱/推送/线上数据。

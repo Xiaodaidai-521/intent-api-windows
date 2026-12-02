@@ -1,0 +1,9 @@
+开工：执行意图网络智能体算法第七批（既有失败修复批）。
+
+先完整读简报 briefs/INTENT-ALGO-BATCH7-BRIEF.md 与第六批 B62 报告 briefs/INTENT-ALGO-B62-REPORT.md、.state/batch6-20261127/2/failure-attribution.json，按简报开工即执行，不许只写方案停等。
+
+三条：B71 假模型 HTTP 四条（tcp-normal、tcp-failure、wpa2-normal、wpa2-failure）；B72 作用域守卫两条（routing-scope、ospf-multi-scope）；B73 只读探针四条（route-import-probe-readonly、acl-probe-readonly、nat-probe-readonly、ps-probe-readonly）。每条先定根因再动手：产品真 bug 最小修复；期望与已裁决行为冲突只改用例期望并逐条披露依据；旧驱动缺陷只改驱动取证、不放宽断言。根因落在 R8 冻结五函数或 TOOL_DEFS 内的，停该条只交根因报告，不许改冻结面、不许动 r8baseline。拿不准分类的停该条、列入总览「待裁决」，继续其余条。
+
+每条独立快照 batch7<N>pre、独立报告 briefs/INTENT-ALGO-B7<N>-REPORT.md（末行本条完成标记），每条收官必查：兼容 121/16/15/49、R8 33/33＋HTTP 8/8（参照 r8baseline）、R10 passed=true 且 still_failed 0、真模型冒烟 17/17 必跑、密钥扫描 0、llm_config.json SHA-256 不变（80ca5c188eb81cf0b79a0d2a8e0e6495c0071ff433ab7cd71664ec55f2007bb7）。全批目标全回归 1136/1136（.state/run_round5_regressions.py 同口径、分母不变）；未达成的逐条落「待裁决」或「冻结面」清单并附根因，不许静默带过。
+
+最后写总览 briefs/INTENT-ALGO-BATCH7-REPORT.md，末行整行写「算法第七批全部完成」。测试一律用项目 .venv/bin/python。简报内的代码克制四则＋Ponytail 增补 7 条、测试纪律、子智能体口径（主会话外最多 4 个、同样 max、产出经主会话核对）全部照守。不推送、不开 PR、不发对外消息、不花钱、不动服务器。

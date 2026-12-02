@@ -1,0 +1,65 @@
+{
+  "scenario": "acl",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "R1",
+  "interface": "GigabitEthernet0/0/1",
+  "interfaces": ["GigabitEthernet0/0/1"],
+  "probe_command": "test acl forwarding",
+  "initial_state": {
+    "acl_shadow_permit": true,
+    "acl_source_wildcard": "0.0.1.255",
+    "acl_inbound_bound": false,
+    "acl_outbound_bound": true,
+    "acl_links_up": {"clients": true, "servers": true},
+    "acl_request_forwarding": true,
+    "acl_reply_forwarding": true,
+    "acl_receivers_ready": true,
+    "management_configuration": {
+      "R1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.140.1 255.255.255.0\ninterface Management0/0/0\n shutdown\n#",
+      "SW1": "sysname SW1\nvlan 140\ninterface GigabitEthernet0/0/24\n port link-type access\n port default vlan 140\n# CLIENT-SEGMENT-KEEP; no switching changes",
+      "SW2": "sysname SW2\nvlan 150\ninterface GigabitEthernet0/0/24\n port link-type access\n port default vlan 150\n# SERVER-SEGMENT-KEEP; no switching changes"
+    },
+    "other_experiments": {
+      "R1": "interface GigabitEthernet0/0/1\n description CLIENTS-KEEP\n ip address 192.168.140.1 255.255.252.0\ninterface GigabitEthernet0/0/2\n description SERVERS-KEEP\n ip address 192.168.150.1 255.255.255.0\ninterface GigabitEthernet0/0/3\n description OTHER-LAB-KEEP\n ip address 172.16.99.1 255.255.255.0\nacl number 2999\n rule 5 permit source 172.16.99.0 0.0.0.255\n#",
+      "terminals": "PC-low=192.168.140.10/22; PC-high=192.168.140.200/22; quarantine=192.168.140.66/22; guest=192.168.141.10/22; other-source=192.168.142.10/22; all gateway=192.168.140.1; HTTPS=192.168.150.10; DNS=192.168.150.53; other-server=192.168.150.11; server gateway=192.168.150.1\n# Fixed isolated request/reply receivers, not live HTTP/DNS/ICMP services or host networking",
+      "acl_fixed_rules": "ACL3000 manual rule-ID order; rule10 denies quarantine to server subnet; rule30 permits trusted UDP to DNS:53; rule100 explicitly denies all IP. Only rule5 presence and rule20 source wildcard can change; rule20 action/protocol/destination/port stay fixed. No arbitrary rule editor.\n#"
+    }
+  },
+  "correct_state": {"acl_shadow_permit": false, "acl_source_wildcard": "0.0.0.255", "acl_inbound_bound": true, "acl_outbound_bound": false},
+  "shadow_rule": {"id": 5, "action": "permit", "protocol": "ip", "source": "192.168.140.0", "source_wildcard": "0.0.1.255", "destination": "192.168.150.0", "destination_wildcard": "0.0.0.255", "destination_port": 0},
+  "rules": [
+    {"id": 10, "action": "deny", "protocol": "ip", "source": "192.168.140.66", "source_wildcard": "0.0.0.0", "destination": "192.168.150.0", "destination_wildcard": "0.0.0.255", "destination_port": 0},
+    {"id": 20, "action": "permit", "protocol": "tcp", "source": "192.168.140.0", "source_wildcard": "0.0.0.255", "destination": "192.168.150.10", "destination_wildcard": "0.0.0.0", "destination_port": 443},
+    {"id": 30, "action": "permit", "protocol": "udp", "source": "192.168.140.0", "source_wildcard": "0.0.0.255", "destination": "192.168.150.53", "destination_wildcard": "0.0.0.0", "destination_port": 53},
+    {"id": 100, "action": "deny", "protocol": "ip", "source": "0.0.0.0", "source_wildcard": "255.255.255.255", "destination": "0.0.0.0", "destination_wildcard": "255.255.255.255", "destination_port": 0}
+  ],
+  "test_packets": {
+    "staff-https-low": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "expected_action": "permit"},
+    "staff-https-high": {"source": "192.168.140.200", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "expected_action": "permit"},
+    "staff-dns": {"source": "192.168.140.10", "destination": "192.168.150.53", "protocol": "udp", "destination_port": 53, "expected_action": "permit"},
+    "quarantine-https": {"source": "192.168.140.66", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "expected_action": "deny"},
+    "quarantine-dns": {"source": "192.168.140.66", "destination": "192.168.150.53", "protocol": "udp", "destination_port": 53, "expected_action": "deny"},
+    "guest-https": {"source": "192.168.141.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "expected_action": "deny"},
+    "other-source": {"source": "192.168.142.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 443, "expected_action": "deny"},
+    "wrong-protocol": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "udp", "destination_port": 443, "expected_action": "deny"},
+    "wrong-port": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "tcp", "destination_port": 80, "expected_action": "deny"},
+    "wrong-destination": {"source": "192.168.140.10", "destination": "192.168.150.11", "protocol": "tcp", "destination_port": 443, "expected_action": "deny"},
+    "unlisted-icmp": {"source": "192.168.140.10", "destination": "192.168.150.10", "protocol": "icmp", "destination_port": 0, "expected_action": "deny"}
+  },
+  "configuration_template": "{provenance}\nsysname {device}\nacl number 3000 match-order config\n{acl_rules_cli}\ninterface {interface}\n{acl_bindings_cli}\n# protected complete management and switching configuration\n{management_configuration}\n# protected addresses, fixed rules, receivers and other experiments\n{other_experiments}\nreturn",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["acl_shadow_permit", "acl_source_wildcard", "acl_inbound_bound", "acl_outbound_bound", "acl_links_up", "acl_request_forwarding", "acl_reply_forwarding", "acl_receivers_ready", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display acl all", "pattern": "display\\s+acl\\s+all", "read_only": true, "business_interface": true, "facts": ["acl_rules"], "output": "{provenance}\nAdvanced ACL3000, manual ascending rule-ID order:\n{acl_rules_cli}\nFirst match ends evaluation. rule100 is explicit deny-all, not an assertion about unmatched defaults of every VRP ACL consumer. Basic ACL2999 is protected other-lab configuration; basic ACLs match source only. No counter here proves receiver delivery."},
+    {"command": "display traffic-filter applied-record", "pattern": "display\\s+traffic-filter\\s+applied-record", "read_only": true, "business_interface": true, "facts": ["acl_bindings"], "output": "{provenance}\nR1 GE0/0/1 bindings={acl_bindings}; 0 means unbound/unfiltered. Client requests enter GE1; independent replies leave GE1. Binding inbound does NOT remove outbound. ACL existence is not enforcement."},
+    {"command": "test acl forwarding", "pattern": "test\\s+acl\\s+forwarding", "read_only": true, "business_interface": true, "facts": ["acl_rules", "acl_bindings", "acl_rule_hits", "acl_flows", "acl_forwarding_available", "acl_policy_enforced"], "output": "{provenance}\nExplicit isolated 11-packet request/reply matrix, no packets sent and no persistent counters changed. Replies are evaluated separately on GE1 outbound, with source/destination reversed and client destination port50000; this is stateless ACL, not a session firewall.\nEffective rules={acl_rules}\nBindings={acl_bindings}\nPer-matrix first-match hits={acl_rule_hits}; not cumulative hardware counters.\nEach request and reply={acl_flows}\nAll three allowed exchanges delivered={acl_forwarding_available}; all eleven request decisions match policy={acl_policy_enforced}\nA dropped packet is not evidence of ACL denial unless its rule/action proves the deny. Correct filtering and receiver/return delivery are separate goals; ping cannot replace either."},
+    {"command": "undo rule 5", "pattern": "undo\\s+rule\\s+5", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_shadow_permit": false}, "facts": ["acl_shadow_permit"], "output": "{provenance}\n[R1 fixed ACL3000 view; GE1 scope anchor] {command}\nRemoved early broad permit; rules10/20/30/100 retained"},
+    {"command": "rule 5 permit ip source 192.168.140.0 0.0.1.255 destination 192.168.150.0 0.0.0.255", "pattern": "rule\\s+5\\s+permit\\s+ip\\s+source\\s+192\\.168\\.140\\.0\\s+0\\.0\\.1\\.255\\s+destination\\s+192\\.168\\.150\\.0\\s+0\\.0\\.0\\.255", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_shadow_permit": true}, "facts": ["acl_shadow_permit"], "output": "{provenance}\n[R1 fixed ACL3000 view] {command}\nEarly broad permit present; later quarantine deny may be shadowed"},
+    {"command": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443", "pattern": "rule\\s+20\\s+permit\\s+tcp\\s+source\\s+192\\.168\\.140\\.0\\s+0\\.0\\.0\\.255\\s+destination\\s+192\\.168\\.150\\.10\\s+0\\s+destination-port\\s+eq\\s+443", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_source_wildcard": "0.0.0.255"}, "facts": ["acl_source_wildcard"], "output": "{provenance}\n[R1 fixed ACL3000 rule20 view; controlled wildcard replacement] {command}\nSource wildcard now covers140/24 only; fixed action/protocol/destination/port unchanged"},
+    {"command": "rule 20 permit tcp source 192.168.140.0 0.0.1.255 destination 192.168.150.10 0 destination-port eq 443", "pattern": "rule\\s+20\\s+permit\\s+tcp\\s+source\\s+192\\.168\\.140\\.0\\s+0\\.0\\.1\\.255\\s+destination\\s+192\\.168\\.150\\.10\\s+0\\s+destination-port\\s+eq\\s+443", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_source_wildcard": "0.0.1.255"}, "facts": ["acl_source_wildcard"], "output": "{provenance}\n[R1 fixed ACL3000 rule20 view] {command}\nSource wildcard expanded to140/23 including guest141"},
+    {"command": "rule 20 permit tcp source 192.168.140.0 0.0.0.127 destination 192.168.150.10 0 destination-port eq 443", "pattern": "rule\\s+20\\s+permit\\s+tcp\\s+source\\s+192\\.168\\.140\\.0\\s+0\\.0\\.0\\.127\\s+destination\\s+192\\.168\\.150\\.10\\s+0\\s+destination-port\\s+eq\\s+443", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_source_wildcard": "0.0.0.127"}, "facts": ["acl_source_wildcard"], "output": "{provenance}\n[R1 fixed ACL3000 rule20 view] {command}\nSource wildcard narrowed to140.0/25, excluding legal140.200"},
+    {"command": "traffic-filter inbound acl 3000", "pattern": "traffic-filter\\s+inbound\\s+acl\\s+3000", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_inbound_bound": true}, "facts": ["acl_inbound_bound"], "output": "{provenance}\n[R1 GE0/0/1 view] {command}\nACL3000 bound inbound; outbound binding unchanged"},
+    {"command": "undo traffic-filter inbound acl 3000", "pattern": "undo\\s+traffic-filter\\s+inbound\\s+acl\\s+3000", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_inbound_bound": false}, "facts": ["acl_inbound_bound"], "output": "{provenance}\n[R1 GE0/0/1 view] {command}\nInbound unbound; request path no longer filtered"},
+    {"command": "traffic-filter outbound acl 3000", "pattern": "traffic-filter\\s+outbound\\s+acl\\s+3000", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_outbound_bound": true}, "facts": ["acl_outbound_bound"], "output": "{provenance}\n[R1 GE0/0/1 view] {command}\nRequest-oriented ACL bound outbound; replies encounter explicit deny-all"},
+    {"command": "undo traffic-filter outbound acl 3000", "pattern": "undo\\s+traffic-filter\\s+outbound\\s+acl\\s+3000", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"acl_outbound_bound": false}, "facts": ["acl_outbound_bound"], "output": "{provenance}\n[R1 GE0/0/1 view] {command}\nWrong outbound binding removed; inbound binding unchanged"}
+  ]
+}

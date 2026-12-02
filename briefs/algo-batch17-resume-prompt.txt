@@ -1,0 +1,1 @@
+继续意图网络算法第十七批（B171）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH17-BRIEF.md 执行——B161 之后再普查编码段（`steps` 片段复用已淘汰，不重抽不复活），有真实可动项才立候选并过三道研究门，否则定性交付、产品零改动。收官全套与报告规范按简报。分项报告 briefs/INTENT-ALGO-B171-REPORT.md，总览 briefs/INTENT-ALGO-BATCH17-REPORT.md，总览末行写「算法第十七批全部完成」才算完。

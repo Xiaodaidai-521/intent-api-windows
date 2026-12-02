@@ -1,0 +1,5 @@
+意图网络第八轮小块：子目标账本＋提交门控。先完整读简报 briefs/INTENT-R8-LEDGER-BRIEF.md，只做简报内的事，按简报验收口径做到全过，报告写 briefs/INTENT-R8-LEDGER-REPORT.md，最后一行写完成标记「子目标账本提交门控完成」。
+
+工作目录 ~/workspace/intent-api-windows。模型走 AgentRouter 旧 key 的 gpt-6.1-sol，严禁新 key（-nk）、星驰、福利站。开工前备份已完成（~/workspace/intent-api-backup-20261122-r7done，关键文件哈希已验），不必再备。
+
+硬规矩：llm_config.json 保持 53 字节空配置不动；不 git commit、不推送、不开 PR；只改与账本/门控直接相关的文件；已知检查点间歇竞争不在本块范围（只记录不修）；eNSP 真机未验如实写明；撞 503/408 等一等重试，不换模型不换 key。失败与中断如实写进报告，不许编造数字。

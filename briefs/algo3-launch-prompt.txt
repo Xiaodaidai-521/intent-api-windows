@@ -1,0 +1,13 @@
+你负责意图网络智能体「算法优化第 3 条：命令描述索引化」。先完整读 briefs/INTENT-ALGO3-BRIEF.md（本轮唯一任务书），再读 briefs/ALGO-RESEARCH-20261125.md 第 3 条与 H7、briefs/INTENT-ALGO2-REPORT.md（上一条的收官口径与证据体例）。
+
+工作目录就是当前目录 ~/workspace/intent-api-windows。严格按简报执行：先核开工备份 SHA、先量基线（describe 逐条快照＋同调用内实算次数计数＋回放计时）再改代码；只做第 3 条，不连开第 4 条；不碰清单其余条目与新功能。
+
+硬约束（简报细则为准，这里只列最要紧的）：
+- describe 输出必须逐条等价：全部 fixture 命令×设备 describe 完整输出改前改后逐条 diff 全等；pattern 预编译与现行 fullmatch 语义逐字一致；索引命中结果不得改变现行两趟扫描的优先级语义。
+- describe 返回值共享后的污染红线：逐个核查全部 describe 调用点是否原地改动返回值，报告逐点列明处置。
+- 跨工具调用不许缓存 describe；只做同一次调用内复用＋lab 层索引。
+- llm_config.json 不动（SHA 80ca5c18…）；PERSIST_LOCK、第 1 条落盘增量化、第 2 条 _LabState 版本缓存与 relay 常驻一律不回退；regressions/failure_cases.json 与其驱动不改；intent_retry 的 retry_policy.describe 不在本条范围。
+- 测试一律用项目 .venv/bin/python；真模型冒烟只跑 1 次；撞 503/429 等待重试，不许换模型、换 key。
+- 代码克制四则＋Ponytail 增补 7 条按简报执行；报告结尾写明跳过/未验/风险；eNSP 未验照实写。
+
+完成后把报告写到 briefs/INTENT-ALGO3-REPORT.md，最后一行写完成标记：命令描述索引化完成

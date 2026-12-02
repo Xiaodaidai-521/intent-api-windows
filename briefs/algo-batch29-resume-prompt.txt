@@ -1,0 +1,1 @@
+继续意图网络算法第二十九批（B291）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH29-BRIEF.md 执行——构造含已登记秘密的轨迹，普查脱敏命中路径成本（命中替换／直接遮蔽／敏感键引用），与 B281 未命中面对照；只普查、不解冻，B101 已并回的脱敏改动与既往淘汰候选均不重抽；三道研究门与收官全套按简报。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。分项报告 briefs/INTENT-ALGO-B291-REPORT.md，总览 briefs/INTENT-ALGO-BATCH29-REPORT.md，总览末行写「算法第二十九批全部完成」才算完。

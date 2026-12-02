@@ -1,0 +1,13 @@
+{
+  "batch": 12,
+  "brief": "briefs/INTENT-ALGO-BATCH12-BRIEF.md",
+  "completion_marker": "算法第十二批全部完成",
+  "model": "gpt-6.2-astra",
+  "note": "第十一批亲验通过后，用户 2026-11-28 18:30 裁决开放冻结检查点编码研究（「都开啊别等我啊」），主 agent 据此开第十二批 B121：仅解冻 _checkpoint 内部编码实现（JSON/换行/UTF-8，B111 实测占检查点 65.45%），其余四函数＋TOOL_DEFS 冻结不变；三条硬不变为文件字节逐字节相同、提交次数不减、崩溃恢复语义不变。候选过等价门（93/93）＋崩溃恢复门＋交错计时门（中位不升才保留，回落回滚定性交付）；收官全套沿第十批，R8 的 _checkpoint AST 比对按解冻例外单列、由主 agent 裁决。",
+  "pre_backup": "~/workspace/intent-api-backup-20261128-batch12pre/",
+  "report": "briefs/INTENT-ALGO-BATCH12-REPORT.md",
+  "sid": "21a187b0-e5b9-4641-8fde-760a161d3760",
+  "started": "2026-11-28 18:3x CST",
+  "status": "batch-done",
+  "user_ruling": "2026-11-27 用户令意图线一直改别停、一批跑完自开下一批；2026-11-28 18:30 用户对第十一批汇报中「是否开放冻结检查点编码实现供研究」一问回复「都开啊别等我啊」，即裁决解冻。"
+}

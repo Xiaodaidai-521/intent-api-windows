@@ -1,0 +1,233 @@
+{
+  "scenario": "dhcp-relay",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "R1",
+  "devices": [
+    "R1",
+    "DHCP1"
+  ],
+  "interface": "Vlanif190",
+  "interfaces": [
+    "Vlanif190",
+    "GigabitEthernet0/0/2",
+    "GigabitEthernet0/0/1"
+  ],
+  "probe_command": "test dhcp relay client",
+  "initial_state": {
+    "relay_client_enabled": false,
+    "relay_uplink_enabled": false,
+    "relay_server": "10.20.0.99",
+    "relay_pool_network": "192.168.190.0/24",
+    "relay_pool_gateway": "192.168.190.254",
+    "relay_client_up": true,
+    "relay_transport_up": true,
+    "relay_request_allowed": true,
+    "relay_server_up": true,
+    "relay_pool_free": true,
+    "relay_server_return_ready": true,
+    "relay_offer_allowed": true,
+    "relay_ack_allowed": true,
+    "relay_service_up": true,
+    "relay_service_forwarding": true,
+    "relay_service_return_ready": true,
+    "management_configuration": {
+      "R1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.19.0.1 255.255.255.0\n#",
+      "DHCP1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.19.0.2 255.255.255.0\n#",
+      "SW1": "sysname SW1\nvlan batch 190\ninterface GigabitEthernet0/0/1\n port default vlan 190\ninterface GigabitEthernet0/0/2\n port link-type trunk\n port trunk allow-pass vlan 190\n#"
+    },
+    "other_experiments": {
+      "R1": "dhcp enable\ninterface Vlanif190\n ip address 192.168.190.1 255.255.255.0\ninterface GigabitEthernet0/0/2\n ip address 10.20.0.1 255.255.255.0\ninterface GigabitEthernet0/0/3\n description OTHER-LAB-KEEP\n#",
+      "DHCP1": "dhcp enable\ninterface GigabitEthernet0/0/1\n ip address 10.20.0.2 255.255.255.0\n dhcp select global\nip route-static 192.168.190.0 255.255.255.0 10.20.0.1\nip pool SERVER\n network 10.20.0.0 mask 255.255.255.0\n gateway-list 10.20.0.1\n#",
+      "PC1": "DHCP client; VLAN190; no configured address or gateway.\n#",
+      "Service1": "HTTPS 10.20.0.10:443; DNS 10.20.0.53; return 192.168.190.0/24 via 10.20.0.1.\n#"
+    }
+  },
+  "correct_state": {
+    "relay_client_enabled": true,
+    "relay_uplink_enabled": false,
+    "relay_server": "10.20.0.2",
+    "relay_pool_network": "192.168.190.0/24",
+    "relay_pool_gateway": "192.168.190.1"
+  },
+  "configuration_template": "{provenance}\nsysname R1\ninterface Vlanif190\n relay enabled={relay_client_enabled}\n relay single target={relay_server}\ninterface GigabitEthernet0/0/2\n relay enabled={relay_uplink_enabled}\n# protected management and peer configuration\n{management_configuration}\n{other_experiments}\nreturn",
+  "configuration_templates": {
+    "R1": "{provenance}\nsysname R1\ninterface Vlanif190\n relay enabled={relay_client_enabled}\n relay single target={relay_server}\ninterface GigabitEthernet0/0/2\n relay enabled={relay_uplink_enabled}\n# protected management and peer configuration\n{management_configuration}\n{other_experiments}\nreturn",
+    "DHCP1": "{provenance}\nsysname DHCP1\nip pool CLIENT190\n network {relay_pool_network}\n gateway-list {relay_pool_gateway}\n allocatable 100-199; DNS 10.20.0.53; lease 24h\n# other pools/routes/interfaces are protected\nreturn"
+  },
+  "commands": [
+    {
+      "device": "R1",
+      "command": "display current-configuration",
+      "pattern": "display\\s+current\\-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server",
+        "relay_client_up",
+        "relay_transport_up",
+        "relay_request_allowed",
+        "relay_server_up",
+        "relay_pool_free",
+        "relay_server_return_ready",
+        "relay_offer_allowed",
+        "relay_ack_allowed",
+        "relay_service_up",
+        "relay_service_forwarding",
+        "relay_service_return_ready",
+        "management_configuration",
+        "other_experiments"
+      ],
+      "output": "{configuration}"
+    },
+    {
+      "device": "DHCP1",
+      "command": "display current-configuration",
+      "pattern": "display\\s+current\\-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_pool_network",
+        "relay_pool_gateway"
+      ],
+      "output": "{configuration}"
+    },
+    {
+      "device": "R1",
+      "command": "display dhcp relay",
+      "pattern": "display\\s+dhcp\\s+relay",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server"
+      ],
+      "output": "{provenance}\nVlanif190 relay={relay_client_enabled}; GE2 relay={relay_uplink_enabled}; single target={relay_server}"
+    },
+    {
+      "device": "DHCP1",
+      "command": "display ip pool name CLIENT190",
+      "pattern": "display\\s+ip\\s+pool\\s+name\\s+CLIENT190",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_pool_network",
+        "relay_pool_gateway"
+      ],
+      "output": "{provenance}\nCLIENT190 network={relay_pool_network}; gateway={relay_pool_gateway}; DNS=10.20.0.53; hours=24"
+    },
+    {
+      "device": "R1",
+      "command": "test dhcp relay client",
+      "pattern": "test\\s+dhcp\\s+relay\\s+client",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "relay_client_enabled",
+        "relay_uplink_enabled",
+        "relay_server",
+        "relay_pool_network",
+        "relay_pool_gateway",
+        "relay_client_up",
+        "relay_transport_up",
+        "relay_request_allowed",
+        "relay_server_up",
+        "relay_pool_free",
+        "relay_server_return_ready",
+        "relay_offer_allowed",
+        "relay_ack_allowed",
+        "relay_service_up",
+        "relay_service_forwarding",
+        "relay_service_return_ready",
+        "management_configuration",
+        "other_experiments",
+        "relay_giaddr",
+        "relay_request_received",
+        "relay_selected_pool",
+        "relay_offer_returned",
+        "relay_ack_delivered",
+        "relay_lease",
+        "relay_flow",
+        "dhcp_relay_available"
+      ],
+      "output": "{provenance}\nPC1 broadcasts on VLAN190; R1 Vlanif190 giaddr={relay_giaddr}; unicast target={relay_server}; DHCP1 received={relay_request_received}; selected pool={relay_selected_pool}\nOffer returned via server route to giaddr={relay_offer_returned}; ACK delivered to PC1={relay_ack_delivered}; lease={relay_lease}\nCross-subnet HTTPS={relay_flow}; business={dhcp_relay_available}\nEach explicit probe is an isolated authored simulation: no real packets, persistent lease, host networking or eNSP verification."
+    },
+    {
+      "device": "R1",
+      "command": "dhcp select relay",
+      "pattern": "dhcp\\s+select\\s+relay",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Vlanif190",
+      "patch": {
+        "relay_client_enabled": true
+      },
+      "facts": [
+        "relay_client_enabled"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_client_enabled={relay_client_enabled}"
+    },
+    {
+      "device": "R1",
+      "command": "undo dhcp select relay",
+      "pattern": "undo\\s+dhcp\\s+select\\s+relay",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "GigabitEthernet0/0/2",
+      "patch": {
+        "relay_uplink_enabled": false
+      },
+      "facts": [
+        "relay_uplink_enabled"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_uplink_enabled={relay_uplink_enabled}"
+    },
+    {
+      "device": "R1",
+      "command": "dhcp relay server-ip 10.20.0.2",
+      "pattern": "dhcp\\s+relay\\s+server\\-ip\\s+10\\.20\\.0\\.2",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Vlanif190",
+      "patch": {
+        "relay_server": "10.20.0.2"
+      },
+      "facts": [
+        "relay_server"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_server={relay_server}"
+    },
+    {
+      "device": "DHCP1",
+      "command": "network 192.168.190.0 mask 255.255.255.0",
+      "pattern": "network\\s+192\\.168\\.190\\.0\\s+mask\\s+255\\.255\\.255\\.0",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "GigabitEthernet0/0/1",
+      "patch": {
+        "relay_pool_network": "192.168.190.0/24"
+      },
+      "facts": [
+        "relay_pool_network"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_pool_network={relay_pool_network}"
+    },
+    {
+      "device": "DHCP1",
+      "command": "gateway-list 192.168.190.1",
+      "pattern": "gateway\\-list\\s+192\\.168\\.190\\.1",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "GigabitEthernet0/0/1",
+      "patch": {
+        "relay_pool_gateway": "192.168.190.1"
+      },
+      "facts": [
+        "relay_pool_gateway"
+      ],
+      "output": "{provenance}\n[{device} declared fixed view] {command}\nrelay_pool_gateway={relay_pool_gateway}"
+    }
+  ]
+}

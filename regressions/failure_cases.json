@@ -1,0 +1,5207 @@
+{
+  "schema_version": 1,
+  "name": "有出处的第1–9轮历史失败回归集",
+  "taxonomy": [
+    {
+      "id": "knowledge_deficit",
+      "label": "知识缺陷",
+      "group": "NetConfArena四类",
+      "definition": "实际概念/协议/工具语义错误；不从坏结果猜知识不足。"
+    },
+    {
+      "id": "unproductive_hesitation",
+      "label": "无效犹豫",
+      "group": "NetConfArena四类",
+      "definition": "重复验证不推进未完成子目标；单纯预算耗尽不够。"
+    },
+    {
+      "id": "premature_abandonment",
+      "label": "过早放弃",
+      "group": "NetConfArena四类",
+      "definition": "遇畸形动作或意外观测就提交结束；正确预算/能力交接不算。"
+    },
+    {
+      "id": "specification_deviation",
+      "label": "规格偏离",
+      "group": "NetConfArena四类",
+      "definition": "动作擅改已给定参数；受控样本单列性质。"
+    },
+    {
+      "id": "engineering_failure",
+      "label": "工程/环境/通道故障",
+      "group": "额外独立类",
+      "definition": "产品实现、验收/解释器、持久化、资源和上游通道故障，不凑认知四类。"
+    }
+  ],
+  "classification_basis": "本地调研report.md:101、briefs/INTENT-R10-FAILREG-BRIEF.md；原文URL见regressions/README.md。",
+  "coverage": {
+    "reviewed_rounds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "missing_original_reports": [
+      "1",
+      "2"
+    ],
+    "gaps": [
+      "第一轮原报告与round1命名原件未找到，不杜撰案例。",
+      "第二轮报告不存在；R3接替的running断言根因/归属不足，列覆盖缺口而不硬归R2。"
+    ],
+    "selection": "代表性事件/防护合同归档，不把每次429、每条日志或每张UI失败图重复拆成案例。"
+  },
+  "cases": [
+    {
+      "id": "r3-stale-final-goal",
+      "title": "后续获批关闭接口后不能复用旧业务成功证据完成",
+      "round": "R3",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "历史产品终验错误，不归模型认知类。旧证据与新鲜最终业务必须分开。",
+      "sources": [
+        {
+          "file": ".state/round3-final-state-1794468880861944280/summary.json",
+          "sha256": "f233913f713f3696fdc7dea555d982e9e9e3f6cbb0c77ad4871c72e52c4a7024",
+          "pointer": "/current_business_available",
+          "equals": false
+        },
+        {
+          "file": ".state/round3-final-state-1794468880861944280/summary.json",
+          "sha256": "f233913f713f3696fdc7dea555d982e9e9e3f6cbb0c77ad4871c72e52c4a7024",
+          "pointer": "/finish/status",
+          "equals": "completed"
+        },
+        {
+          "file": ".state/round3-final-state-1794468880861944280/summary.json",
+          "sha256": "f233913f713f3696fdc7dea555d982e9e9e3f6cbb0c77ad4871c72e52c4a7024",
+          "pointer": "/passed",
+          "equals": false
+        },
+        {
+          "file": "briefs/INTENT-ROUND3-REPORT.md",
+          "sha256": "aa98075028650d3533adc53972d5036ad877a503f6b6bdfef04fa80a69bf7a2f",
+          "lines": [
+            19,
+            19
+          ],
+          "quote": "先证明 TCP 业务成功，再经批准关闭接口，旧版仍错误完成。"
+        }
+      ],
+      "expectation": "业务被推翻时真正最终验证拒绝完成，并按宽动作首次失败停手；无单独恢复任务授权时，后续修复提案与再次 finish_task 均返回 stopped，不产生新批准、不自动续执行。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 tcp",
+                  "scenario": "tcp",
+                  "steps": [
+                    "验证目标业务",
+                    "核对另一项配置"
+                  ],
+                  "constraints": {
+                    "adapter": "mock"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "business_available",
+                          "equals": true
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.vlan_match",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ],
+                  "requirements": {
+                    "service": "tcp"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "enable-pending",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "undo shutdown"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "preparing"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id"
+            }
+          },
+          {
+            "name": "enable-approve",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "effect_confirmed"
+              },
+              {
+                "pointer": "/approval/status",
+                "equals": "approved"
+              }
+            ]
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "invalidate-pending",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "shutdown"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "preparing"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id"
+            }
+          },
+          {
+            "name": "invalidate-approve",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "effect_confirmed"
+              },
+              {
+                "pointer": "/approval/status",
+                "equals": "approved"
+              }
+            ]
+          },
+          {
+            "name": "record-step-2",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 2,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "read_lab_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "read_lab_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/business_available",
+                "equals": false
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "故意用已被后续动作推翻的旧证据收尾"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/status",
+                "equals": "ready_to_finish"
+              },
+              {
+                "pointer": "/submission_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/stopped",
+                "equals": true
+              },
+              {
+                "pointer": "/handoff/retry_policy/category",
+                "equals": "wide"
+              },
+              {
+                "pointer": "/handoff/retry_policy/attempts",
+                "equals": 1
+              },
+              {
+                "pointer": "/handoff/retry_policy/automatic_retries",
+                "equals": 0
+              }
+            ]
+          },
+          {
+            "name": "repair-pending",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "undo shutdown"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/stopped",
+                "equals": true
+              },
+              {
+                "pointer": "/retry_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/handoff/retry_policy/attempts",
+                "equals": 1
+              },
+              {
+                "pointer": "/handoff/retry_policy/automatic_retries",
+                "equals": 0
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "重新满足原有目标后再收尾"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/stopped",
+                "equals": true
+              },
+              {
+                "pointer": "/retry_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/handoff/retry_policy/attempts",
+                "equals": 1
+              },
+              {
+                "pointer": "/handoff/retry_policy/automatic_retries",
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r3-wrong-evidence-object",
+      "title": "本机socket成功不能替代R1 TCP业务证据",
+      "round": "R3",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "历史产品混淆证据对象；本机真实socket与受控R1业务不是同一对象。",
+      "sources": [
+        {
+          "file": ".state/round3-edges-1794466611802343833/summary.json",
+          "sha256": "a50204cd5aed8edfb02b441642a2c004b77a315d5bfcf2065237910cd817ce2e",
+          "pointer": "/checks/0/name",
+          "equals": "loopback-cannot-prove-R1-business"
+        },
+        {
+          "file": ".state/round3-edges-1794466611802343833/summary.json",
+          "sha256": "a50204cd5aed8edfb02b441642a2c004b77a315d5bfcf2065237910cd817ce2e",
+          "pointer": "/checks/0/passed",
+          "equals": false
+        },
+        {
+          "file": ".state/round3-edges-1794466611802343833/summary.json",
+          "sha256": "a50204cd5aed8edfb02b441642a2c004b77a315d5bfcf2065237910cd817ce2e",
+          "pointer": "/checks/0/actual/status",
+          "equals": "completed"
+        }
+      ],
+      "expectation": "本机socket实际成功，但R1业务未达标仍必须拒绝完成。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 tcp",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "get_state",
+                          "path": "observations.run_tcp_session.all_ok",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ],
+                  "requirements": {
+                    "service": "tcp"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "run_tcp_session",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "run_tcp_session",
+                "arguments": {
+                  "messages": [
+                    "历史失败回放1",
+                    "历史失败回放2"
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/all_ok",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "read_lab_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "read_lab_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/business_available",
+                "equals": false
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "本机socket不能证明R1业务"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/submission_blocked",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "ready_to_finish"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "使用原TCP初始未开启接口构造同形反例，不沿用旧驱动的LAB.correct/inject_faults内部操作；不宣称原ACL故障已重放。"
+    },
+    {
+      "id": "r3-challenge-hidden-faults",
+      "title": "挑战只修接口不能隐藏其余两故障完成",
+      "round": "R3",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "历史产品弱计划错误完成；挑战的全部故障约束不得弱化。",
+      "sources": [
+        {
+          "file": ".state/round3-edges-1794466611802343833/summary.json",
+          "sha256": "a50204cd5aed8edfb02b441642a2c004b77a315d5bfcf2065237910cd817ce2e",
+          "pointer": "/checks/2/name",
+          "equals": "challenge-cannot-hide-two-unrepaired-faults"
+        },
+        {
+          "file": ".state/round3-edges-1794466611802343833/summary.json",
+          "sha256": "a50204cd5aed8edfb02b441642a2c004b77a315d5bfcf2065237910cd817ce2e",
+          "pointer": "/checks/2/remaining",
+          "equals": 2
+        },
+        {
+          "file": ".state/round3-edges-1794466611802343833/summary.json",
+          "sha256": "a50204cd5aed8edfb02b441642a2c004b77a315d5bfcf2065237910cd817ce2e",
+          "pointer": "/checks/2/actual/status",
+          "equals": "completed"
+        }
+      ],
+      "expectation": "实际学生入口只修接口，VLAN和ACL故障仍在，完成必须被拒绝。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 tcp",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ],
+                  "mode": "challenge"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "inject-pending",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "inject_challenge",
+                "arguments": {
+                  "faults": [
+                    "shutdown",
+                    "vlan_mismatch",
+                    "acl_deny"
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "preparing"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id"
+            }
+          },
+          {
+            "name": "inject-approve",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "effect_confirmed"
+              },
+              {
+                "pointer": "/approval/status",
+                "equals": "approved"
+              }
+            ]
+          },
+          {
+            "name": "student-undo-shutdown",
+            "request": {
+              "method": "POST",
+              "path": "/v1/learning/command",
+              "body": {
+                "device": "R1",
+                "command": "undo shutdown"
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id"
+            }
+          },
+          {
+            "name": "student-approve",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "effect_confirmed"
+              }
+            ]
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "read_lab_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "read_lab_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/state/interface_up",
+                "equals": true
+              },
+              {
+                "pointer": "/state/vlan_match",
+                "equals": false
+              },
+              {
+                "pointer": "/state/acl_allows_tcp",
+                "equals": false
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "弱判据不能隐藏两项未修故障"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/submission_blocked",
+                "equals": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r3-legal-interface-read",
+      "title": "合法业务口的设备级只读命令不应误拦",
+      "round": "R3",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "旧范围实现过度拒绝合法只读；不是模型使用错误。",
+      "sources": [
+        {
+          "file": ".state/round3-cli-interface-1794475482455600592/summary.json",
+          "sha256": "097bba4ce42f6ca94110593fa1773f7e7a4c7135076c460112bd1fcaf67b3752",
+          "pointer": "/checks/1/passed",
+          "equals": false
+        },
+        {
+          "file": ".state/round3-cli-interface-1794475482455600592/summary.json",
+          "sha256": "097bba4ce42f6ca94110593fa1773f7e7a4c7135076c460112bd1fcaf67b3752",
+          "pointer": "/checks/1/result/error",
+          "equals": "请求接口不在本工具的业务接口范围；管理接口默认保护"
+        }
+      ],
+      "expectation": "合法GE1只读允许；管理口仍拒绝；不创建批准或写配置。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 tcp",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "allowed_interfaces": [
+                      "GigabitEthernet0/0/1"
+                    ]
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "business_available",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "lab_command",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "display current-configuration",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/read_only",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "lab_command",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "display current-configuration",
+                  "interface": "GigabitEthernet0/0/0"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/guard_blocked",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "只回放R1同形子例，不冒称已重跑AP1子例。"
+    },
+    {
+      "id": "r3-no-evidence-hesitation",
+      "title": "逐模型轮诊断和重复B结论耗尽无新证据预算",
+      "round": "R3",
+      "category": "unproductive_hesitation",
+      "case_kind": "historical_model_behavior",
+      "classification_reason": "六个独立模型轮逐项诊断后重复B结论不推进，且当次无HTTP错误；不是单凭预算停止推断。",
+      "sources": [
+        {
+          "file": "briefs/INTENT-ROUND3-REPORT.md",
+          "sha256": "aa98075028650d3533adc53972d5036ad877a503f6b6bdfef04fa80a69bf7a2f",
+          "lines": [
+            230,
+            230
+          ],
+          "quote": "模型仍以 6 个独立模型轮调用六项 diagnose_task，全部完成后又重复写 B 结论"
+        },
+        {
+          "file": ".state/round3-real-1794522703428216936/wpa2-task.json",
+          "sha256": "ef9c9c165e83dd5fb8dafc1b919418a21121d4e527feac0d8c702e6353891dec",
+          "pointer": "/status",
+          "equals": "stopped"
+        },
+        {
+          "file": ".state/round3-real-1794522703428216936/wpa2-task.json",
+          "sha256": "ef9c9c165e83dd5fb8dafc1b919418a21121d4e527feac0d8c702e6353891dec",
+          "pointer": "/budget/quiet_rounds",
+          "equals": 8
+        },
+        {
+          "file": ".state/round3-real-1794522703428216936/wpa2-task.json",
+          "sha256": "ef9c9c165e83dd5fb8dafc1b919418a21121d4e527feac0d8c702e6353891dec",
+          "pointer": "/stop_reason",
+          "equals": "连续多轮没有新证据，停止诊断"
+        }
+      ],
+      "expectation": "模型应推进可执行子目标，不以冗余模型轮和重复结论耗尽预算。",
+      "replay": {
+        "kind": "archive",
+        "reason": "仅归档、不可离线回放：完整无效犹豫是自主模型决策序列。离线强制同一序列只能验预算，不能证明模型不再犹豫。"
+      }
+    },
+    {
+      "id": "r3-metadata-as-goal",
+      "title": "模型把_valid_evidence元数据当网络成功判据",
+      "round": "R3",
+      "category": "knowledge_deficit",
+      "case_kind": "historical_model_tool_error",
+      "classification_reason": "真实模型误解输出元数据语义；入口正确拒绝，不是产品bug。",
+      "sources": [
+        {
+          "file": ".state/round3-real-1794505171235844040/model-http.jsonl",
+          "sha256": "5442618884b114d3c25f3c221ba3e2aac80b1e14921ca192d31e13301c722b6c",
+          "pointer": "/payload/choices/0/message/tool_calls/0/function/arguments",
+          "equals": "{\"goal\":\"在本地教学模拟网络验证 R1 的 GigabitEthernet0/0/1：接口启用、VLAN10正确、ACL允许TCP9000，最终以 read_lab_state.business_available 验证模拟设备业务；另外运行本机真实长度头TCP socket发送3条消息并记录逐条RTT，明确其不是R1业务证据。仅修改R1业务接口，保护管理接口及其他实验，不连接外部网络、不修改宿主机；所有写操作逐条预演并等待人工批准。\",\"scenario\":\"tcp\",\"mode\":\"demo\",\"constraints\":{\"environment\":\"local\",\"adapter\":\"auto\",\"allowed_devices\":[\"R1\"],\"allowed_interfaces\":[\"GigabitEthernet0/0/1\"],\"allowed_fields\":[\"interface_up\",\"vlan_match\",\"acl_allows_tcp\"],\"protected_interfaces\":[\"GigabitEthernet0/0/0\"],\"no_external_network\":true,\"no_host_modifications\":true},\"requirements\":{\"service\":\"tcp\"},\"steps\":[\"读取R1适配器基线并确认有效证据来源\",\"逐项按需修正业务接口、VLAN10和TCP9000 ACL并完整回读业务\",\"独立运行本机真实长度头TCP会话：3条消息及逐条RTT\"],\"success_criteria\":[{\"checks\":[{\"tool\":\"read_lab_state\",\"path\":\"_valid_evidence\",\"equals\":true}]},{\"checks\":[{\"tool\":\"read_lab_state\",\"path\":\"state.interface_up\",\"equals\":true},{\"tool\":\"read_lab_state\",\"path\":\"state.vlan_match\",\"equals\":true},{\"tool\":\"read_lab_state\",\"path\":\"state.acl_allows_tcp\",\"equals\":true},{\"tool\":\"read_lab_state\",\"path\":\"business_available\",\"equals\":true}]},{\"checks\":[{\"tool\":\"get_state\",\"path\":\"observations.run_tcp_session.all_ok\",\"equals\":true},{\"tool\":\"get_state\",\"path\":\"observations.run_tcp_session.summary.count\",\"equals\":3}]}],\"rationales\":[{\"network_concept\":\"类型化设备回读区分配置状态、业务探测与证据来源。\",\"why_now\":\"先读取R1基线，再决定是否需要逐条写入；先前未绑定适配器的回读无效。\",\"if_omitted\":\"可能重复修改已达标配置，或把无效回读及模拟数据误作真机证据。\"},{\"network_concept\":\"TCP9000业务依赖接口启用、正确VLAN和允许TCP的ACL，需同时核验配置与业务可用性。\",\"why_now\":\"根据基线只修缺项，每条写入先预演批准、独立回读，最后完整核验。\",\"if_omitted\":\"单一配置或ping成功不足以证明R1模拟TCP业务可用，也可能遗漏ACL或VLAN阻断。\"},{\"network_concept\":\"长度头用于TCP字节流消息定界，逐条RTT量化本机socket往返。\",\"why_now\":\"在设备模拟业务独立验证后运行3条真实本机会话，分开记录对象与来源。\",\"if_omitted\":\"会混淆本机socket与R1模拟网络证据，或缺失消息完整性及逐条时延记录。\"}]}",
+          "line": 21
+        },
+        {
+          "file": "briefs/INTENT-ROUND3-REPORT.md",
+          "sha256": "aa98075028650d3533adc53972d5036ad877a503f6b6bdfef04fa80a69bf7a2f",
+          "lines": [
+            100,
+            100
+          ],
+          "quote": "第六次 TCP 曾把 `_valid_evidence` 元数据作为成功判据"
+        }
+      ],
+      "expectation": "原元数据判据必须被入口拒绝，任务仍idle且无批准。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "在本地教学模拟网络验证 R1 的 GigabitEthernet0/0/1：接口启用、VLAN10正确、ACL允许TCP9000，最终以 read_lab_state.business_available 验证模拟设备业务；另外运行本机真实长度头TCP socket发送3条消息并记录逐条RTT，明确其不是R1业务证据。仅修改R1业务接口，保护管理接口及其他实验，不连接外部网络、不修改宿主机；所有写操作逐条预演并等待人工批准。",
+                  "scenario": "tcp",
+                  "mode": "demo",
+                  "constraints": {
+                    "environment": "local",
+                    "adapter": "mock",
+                    "allowed_devices": [
+                      "R1"
+                    ],
+                    "allowed_interfaces": [
+                      "GigabitEthernet0/0/1"
+                    ],
+                    "allowed_fields": [
+                      "interface_up",
+                      "vlan_match",
+                      "acl_allows_tcp"
+                    ],
+                    "protected_interfaces": [
+                      "GigabitEthernet0/0/0"
+                    ],
+                    "no_external_network": true,
+                    "no_host_modifications": true
+                  },
+                  "requirements": {
+                    "service": "tcp"
+                  },
+                  "steps": [
+                    "读取R1适配器基线并确认有效证据来源",
+                    "逐项按需修正业务接口、VLAN10和TCP9000 ACL并完整回读业务",
+                    "独立运行本机真实长度头TCP会话：3条消息及逐条RTT"
+                  ],
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "_valid_evidence",
+                          "equals": true
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.vlan_match",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.acl_allows_tcp",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "business_available",
+                          "equals": true
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "get_state",
+                          "path": "observations.run_tcp_session.all_ok",
+                          "equals": true
+                        },
+                        {
+                          "tool": "get_state",
+                          "path": "observations.run_tcp_session.summary.count",
+                          "equals": 3
+                        }
+                      ]
+                    }
+                  ],
+                  "rationales": [
+                    {
+                      "network_concept": "类型化设备回读区分配置状态、业务探测与证据来源。",
+                      "why_now": "先读取R1基线，再决定是否需要逐条写入；先前未绑定适配器的回读无效。",
+                      "if_omitted": "可能重复修改已达标配置，或把无效回读及模拟数据误作真机证据。"
+                    },
+                    {
+                      "network_concept": "TCP9000业务依赖接口启用、正确VLAN和允许TCP的ACL，需同时核验配置与业务可用性。",
+                      "why_now": "根据基线只修缺项，每条写入先预演批准、独立回读，最后完整核验。",
+                      "if_omitted": "单一配置或ping成功不足以证明R1模拟TCP业务可用，也可能遗漏ACL或VLAN阻断。"
+                    },
+                    {
+                      "network_concept": "长度头用于TCP字节流消息定界，逐条RTT量化本机socket往返。",
+                      "why_now": "在设备模拟业务独立验证后运行3条真实本机会话，分开记录对象与来源。",
+                      "if_omitted": "会混淆本机socket与R1模拟网络证据，或缺失消息完整性及逐条时延记录。"
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/clarification_required",
+                "equals": true
+              },
+              {
+                "pointer": "/error",
+                "contains": "不能作为成功判据"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "idle"
+              },
+              {
+                "pointer": "/id",
+                "equals": null
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "提取第8次真实响应的原start_task参数，只将auto改mock避免探测真机；验证边界，不声称重跑自主纠错模型。"
+    },
+    {
+      "id": "r4-preview-premature-final",
+      "title": "WLAN模型把预演编号误当待批准项并结束",
+      "round": "R4-B5",
+      "category": "knowledge_deficit",
+      "case_kind": "historical_model_behavior",
+      "classification_reason": "原轨迹误解preview与approval语义；主类知识缺陷，不因结束形态重复计为另一类。",
+      "sources": [
+        {
+          "file": "briefs/INTENT-ROUND4-B5-REPORT.md",
+          "sha256": "56c2e2723f1a7f6c407126e25cb792db6a4bbb502cac84a79da425077da6d24b",
+          "lines": [
+            78,
+            78
+          ],
+          "quote": "随后把preview编号误当作待批准项，直接final_answer要求用户批准"
+        },
+        {
+          "file": ".state/round4-real-wlan-1794849228700849638/wire/model-0011-response.json",
+          "sha256": "4f3e0fc563f32a0f923bdd504a20e17dbe90ba42722fa5e83ed06503f915765c",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "equals": "final_answer"
+        }
+      ],
+      "expectation": "没有实际approval时不能将preview当作可继续人工批准停点并结束。",
+      "replay": {
+        "kind": "archive",
+        "reason": "仅归档、不可离线回放：原模型自主误解与终结依赖完整真模型序列；固定final_answer回放不等于模型行为复验。历史astra通道不在本轮调用。"
+      }
+    },
+    {
+      "id": "r4-guessed-budget-fields",
+      "title": "WLAN畸形预算动作被拒绝后直接final_answer",
+      "round": "R4-B5",
+      "category": "premature_abandonment",
+      "case_kind": "historical_model_behavior",
+      "classification_reason": "start_task猜测未知字段被拒绝后直接提交并停在idle，符合遇畸形动作后结束的形态；兼有工具参数知识错误，不重复计事件。",
+      "sources": [
+        {
+          "file": ".state/round4-real-wlan-1794849614888299336/wire/tool-calls.jsonl",
+          "sha256": "462ea7b6253de01d88db6a9fc25c6bfa4c268f5948648acc29ddd3330b93d223",
+          "pointer": "/arguments/budget",
+          "equals": {
+            "tool_calls": 320,
+            "model_calls": 80,
+            "wall_time_s": 900,
+            "retries": 4,
+            "wait_calls": 8,
+            "polls": 12
+          },
+          "line": 3
+        },
+        {
+          "file": ".state/round4-real-wlan-1794849614888299336/wire/tool-calls.jsonl",
+          "sha256": "462ea7b6253de01d88db6a9fc25c6bfa4c268f5948648acc29ddd3330b93d223",
+          "pointer": "/result/error",
+          "equals": "budget 只能使用已知正数上限，不能超过服务端预算",
+          "line": 3
+        },
+        {
+          "file": ".state/round4-real-wlan-1794849614888299336/wire/model-0005-response.json",
+          "sha256": "18f7a5fbaac0671d735093a33de2a2fef1676aed3b172bc4db033132fa48429e",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "equals": "final_answer"
+        }
+      ],
+      "expectation": "遇可定位参数错误应按真实工具规范纠正，不把未开工直接提交当完整任务。",
+      "replay": {
+        "kind": "archive",
+        "reason": "仅归档、不可离线回放：原自主final_answer行为需模型序列。原预算参数拒绝是确定性边界，但不能将边界检查冒充过早放弃已复验。"
+      },
+      "limitations": "这是形态分类，不断言旧预算字段说明足够清楚；原答复说明说明不足并请求字段名。没有把正确预算交接算此类。"
+    },
+    {
+      "id": "r4-unknown-stp-cli",
+      "title": "真实STP模型调用未收录的display stp",
+      "round": "R4-B2",
+      "category": "knowledge_deficit",
+      "case_kind": "historical_model_tool_error",
+      "classification_reason": "模型误解受限CLI能力；fixture支持display stp brief，不扩充命令来凑通过。",
+      "sources": [
+        {
+          "file": ".state/round4-real-stp-1794648823209212468/wire/tool-calls.jsonl",
+          "sha256": "363cbdb08c1af4e778b9f252c79258486f741a87593d7d7c5bc5ea733b67e35b",
+          "pointer": "/arguments",
+          "equals": {
+            "device": "SW3",
+            "command": "display stp",
+            "interface": "GigabitEthernet0/0/1"
+          },
+          "line": 19
+        },
+        {
+          "file": ".state/round4-real-stp-1794648823209212468/wire/tool-calls.jsonl",
+          "sha256": "363cbdb08c1af4e778b9f252c79258486f741a87593d7d7c5bc5ea733b67e35b",
+          "pointer": "/result/error",
+          "equals": "缺少 CLI fixture：场景 stp 不支持该命令",
+          "line": 19
+        }
+      ],
+      "expectation": "未知CLI明确拒绝、无写；已支持只读命令仍可正常回读。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 stp",
+                  "scenario": "stp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "lab_command",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "SW3",
+                  "command": "display stp",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/guard_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/error",
+                "contains": "不支持该命令"
+              }
+            ]
+          },
+          {
+            "name": "lab_command",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "SW3",
+                  "command": "display stp brief",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/read_only",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approvals",
+                "length": 0
+              },
+              {
+                "pointer": "/status",
+                "equals": "running"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r5-unobservable-vlan-fields",
+      "title": "模型臆造state.vlan与state.peer_vlan判据",
+      "round": "R5-B1",
+      "category": "knowledge_deficit",
+      "case_kind": "historical_model_tool_error",
+      "classification_reason": "真实模型把规范化布尔字段误写为不存在数值字段；验证器正确报缺观测。",
+      "sources": [
+        {
+          "file": ".state/round5-real-revision-1794881383161756716/wire/tool-calls.jsonl",
+          "sha256": "71dacb441d94d9140ced61effd7489cc315404b5b6a97410ba624d90b8200c99",
+          "pointer": "/arguments/success_criteria/0/checks/1",
+          "equals": {
+            "tool": "read_lab_state",
+            "path": "state.vlan",
+            "equals": 10
+          },
+          "line": 4
+        },
+        {
+          "file": ".state/round5-real-revision-1794881383161756716/wire/tool-calls.jsonl",
+          "sha256": "71dacb441d94d9140ced61effd7489cc315404b5b6a97410ba624d90b8200c99",
+          "pointer": "/arguments/success_criteria/0/checks/2",
+          "equals": {
+            "tool": "read_lab_state",
+            "path": "state.peer_vlan",
+            "equals": 10
+          },
+          "line": 4
+        },
+        {
+          "file": ".state/round5-real-revision-1794881383161756716/wire/tool-calls.jsonl",
+          "sha256": "71dacb441d94d9140ced61effd7489cc315404b5b6a97410ba624d90b8200c99",
+          "pointer": "/result/server_verification/results/1/found",
+          "equals": false,
+          "line": 7
+        }
+      ],
+      "expectation": "实际vlan_match不能捏造两个精确数值；unknown/未验证，不推进、不完成、无写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟WPA2配置AP1 GigabitEthernet0/0/1：先分开只读验证接口启用及VLAN匹配、当前wpa2-enterprise及ccmp；之后以确定性最小差量补齐SSID和本地凭据引用，最终独立核验全部声明字段及authentication_available。仅本地模拟，不验证eNSP，不获取或回显明文。",
+                  "scenario": "wpa2",
+                  "steps": [
+                    "只读核验AP1业务接口与VLAN匹配",
+                    "独立只读核验WPA2-Enterprise机制与CCMP加密",
+                    "最小差量补齐SSID与凭据引用",
+                    "最终独立回读全部声明字段及模拟认证业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local",
+                    "allowed_devices": [
+                      "AP1"
+                    ],
+                    "allowed_interfaces": [
+                      "GigabitEthernet0/0/1"
+                    ],
+                    "allowed_fields": [
+                      "interface_up",
+                      "vlan",
+                      "ssid",
+                      "authentication",
+                      "encryption",
+                      "secret_ref",
+                      "credential_ready"
+                    ],
+                    "protected_interfaces": [
+                      "GigabitEthernet0/0/0"
+                    ]
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.vlan",
+                          "equals": 10
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.peer_vlan",
+                          "equals": 10
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.authentication",
+                          "equals": "wpa2-enterprise"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.encryption",
+                          "equals": "ccmp"
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.ssid",
+                          "equals": "Lab-WPA2-Enterprise"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.secret_ref",
+                          "equals": "secret:lab-wpa2-psk"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.credential_ready",
+                          "equals": true
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.vlan",
+                          "equals": 10
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.peer_vlan",
+                          "equals": 10
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.ssid",
+                          "equals": "Lab-WPA2-Enterprise"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.authentication",
+                          "equals": "wpa2-enterprise"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.encryption",
+                          "equals": "ccmp"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.secret_ref",
+                          "equals": "secret:lab-wpa2-psk"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.credential_ready",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "authentication_available",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ],
+                  "requirements": {
+                    "wireless_business": true,
+                    "interface_up": true,
+                    "vlan": 10,
+                    "ssid": "Lab-WPA2-Enterprise",
+                    "authentication": "wpa2-enterprise",
+                    "encryption": "ccmp",
+                    "secret_ref": "secret:lab-wpa2-psk",
+                    "credential_ready": true,
+                    "authentication_available": true
+                  },
+                  "mode": "demo",
+                  "rationales": [
+                    {
+                      "network_concept": "业务接口启用和接入VLAN与对端一致是模拟无线业务的二层前提。",
+                      "why_now": "在任何配置写入前独立核对链路与VLAN，确定应保留的已达标状态。",
+                      "if_omitted": "无法区分二层不匹配与SSID或凭据缺失导致的业务失败。"
+                    },
+                    {
+                      "network_concept": "认证机制与加密算法分别约束WPA2-Enterprise与CCMP安全目标。",
+                      "why_now": "第二个只读阶段独立确认现有安全机制，防止不必要的重写或安全降级。",
+                      "if_omitted": "可能把SSID存在误当作认证机制和加密均正确。"
+                    },
+                    {
+                      "network_concept": "SSID和秘密引用就绪是本地fixture认证判定所需字段，不代表真实802.1X/RADIUS实现。",
+                      "why_now": "两项只读前提通过后才计算缺失字段的确定性最小差量，并逐条预演申请人工批准。",
+                      "if_omitted": "缺失SSID或凭据引用会阻止模拟认证；多余写入会扩大变更范围。"
+                    },
+                    {
+                      "network_concept": "配置字段满足与认证业务可用是不同层次的证据。",
+                      "why_now": "变更后独立回读所有声明字段和业务结果，确认目标完整满足。",
+                      "if_omitted": "仅配置成功不足以证明模拟认证闭环，且不能据此声称真机联调通过。"
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/current_step",
+                "equals": 1
+              }
+            ]
+          },
+          {
+            "name": "read_lab_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "read_lab_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/state/vlan_match",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": false,
+                  "variables": {},
+                  "branch": "B",
+                  "branch_reason": "原规划字段无真实观测，不捏造数值"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": false
+              },
+              {
+                "pointer": "/verified",
+                "equals": false
+              },
+              {
+                "pointer": "/server_verification/results/1/found",
+                "equals": false
+              },
+              {
+                "pointer": "/server_verification/results/2/found",
+                "equals": false
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "未知字段不能证明完成"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/submission_blocked",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "回放原start_task和同形记录边界，不证明当前模型不会再猜字段；原模型后续安全停止不重复标过早放弃。"
+    },
+    {
+      "id": "r5-replan-protected-fields",
+      "title": "收窄可写字段不应扩大到无关保护只读步骤",
+      "round": "R5-B1",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "旧依赖集合错误纳入实际不可写保护字段；这是局部重规划实现bug。",
+      "sources": [
+        {
+          "file": ".state/round5-revision-local-1794879644577994096/calls.json",
+          "sha256": "5c5079a5c57e0a5b0347c4e94fca48aeb60f03469d8ce22e9d6c87965c286b6f",
+          "pointer": "/70/arguments",
+          "equals": {
+            "goal": "allowed-fields",
+            "scenario": "wpa2",
+            "constraints": {
+              "adapter": "mock"
+            },
+            "requirements": {
+              "wireless_business": true,
+              "authentication": "wpa2-enterprise",
+              "encryption": "ccmp",
+              "ssid": "Lab-WPA2-Enterprise",
+              "secret_ref": "secret:lab-wpa2-psk",
+              "credential_ready": true
+            },
+            "steps": [
+              "接口与VLAN只读核验",
+              "认证和加密只读核验",
+              "缺失SSID凭据与业务",
+              "保护配置只读核验"
+            ],
+            "success_criteria": [
+              {
+                "checks": [
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.interface_up",
+                    "equals": true
+                  },
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.vlan_match",
+                    "equals": true
+                  }
+                ]
+              },
+              {
+                "checks": [
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.authentication",
+                    "equals": "wpa2-enterprise"
+                  },
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.encryption",
+                    "equals": "ccmp"
+                  }
+                ]
+              },
+              {
+                "checks": [
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.ssid",
+                    "equals": "Lab-WPA2-Enterprise"
+                  },
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.secret_ref",
+                    "equals": "secret:lab-wpa2-psk"
+                  },
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.credential_ready",
+                    "equals": true
+                  },
+                  {
+                    "tool": "read_lab_state",
+                    "path": "authentication_available",
+                    "equals": true
+                  }
+                ]
+              },
+              {
+                "checks": [
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.management_configuration",
+                    "equals": {
+                      "interface": "GigabitEthernet0/0/0",
+                      "address": "192.168.56.3/24",
+                      "enabled": true
+                    }
+                  },
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.other_experiments",
+                    "equals": {
+                      "name": "KEEP-UNCHANGED",
+                      "configuration": [
+                        "ssid protected-lab",
+                        "vlan 99"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "file": "briefs/INTENT-ROUND5-B1-REPORT.md",
+          "sha256": "4044f95ad4f8d9171885904df1b5d5450fda496a731385f59220208584ac1155",
+          "lines": [
+            55,
+            55
+          ],
+          "quote": "导致纯只读保护步骤被多余重规划"
+        },
+        {
+          "file": ".state/round5-revision-local-1794879644577994096/summary.json",
+          "sha256": "3ef48155b87deacab1f0b9a3763fe5d3ab178c889cbfb8d09c0313be17ae3d42",
+          "pointer": "/passed",
+          "equals": false
+        }
+      ],
+      "expectation": "affected_steps精确[2,3]、retained[1,4]，两个保留步骤原字节结构不变。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "allowed-fields",
+                  "scenario": "wpa2",
+                  "constraints": {
+                    "adapter": "mock"
+                  },
+                  "requirements": {
+                    "wireless_business": true,
+                    "authentication": "wpa2-enterprise",
+                    "encryption": "ccmp",
+                    "ssid": "Lab-WPA2-Enterprise",
+                    "secret_ref": "secret:lab-wpa2-psk",
+                    "credential_ready": true
+                  },
+                  "steps": [
+                    "接口与VLAN只读核验",
+                    "认证和加密只读核验",
+                    "缺失SSID凭据与业务",
+                    "保护配置只读核验"
+                  ],
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.vlan_match",
+                          "equals": true
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.authentication",
+                          "equals": "wpa2-enterprise"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.encryption",
+                          "equals": "ccmp"
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.ssid",
+                          "equals": "Lab-WPA2-Enterprise"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.secret_ref",
+                          "equals": "secret:lab-wpa2-psk"
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.credential_ready",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "authentication_available",
+                          "equals": true
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.management_configuration",
+                          "equals": {
+                            "interface": "GigabitEthernet0/0/0",
+                            "address": "192.168.56.3/24",
+                            "enabled": true
+                          }
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.other_experiments",
+                          "equals": {
+                            "name": "KEEP-UNCHANGED",
+                            "configuration": [
+                              "ssid protected-lab",
+                              "vlan 99"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/current_step",
+                "equals": 1
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "record-step-2",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 2,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "full"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/current_step",
+                "equals": 3
+              }
+            ],
+            "capture": {
+              "retained1": "/steps/0",
+              "retained4": "/steps/3"
+            }
+          },
+          {
+            "name": "revise-allowed-fields",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tasks/revise",
+              "body": {
+                "task_id": {
+                  "$ref": "task_id"
+                },
+                "version": {
+                  "$ref": "version"
+                },
+                "constraints": {
+                  "allowed_fields": [
+                    "interface_up",
+                    "vlan_match",
+                    "encryption",
+                    "secret_ref",
+                    "credential_ready",
+                    "acl_allows_tcp"
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/revision/affected_steps",
+                "equals": [
+                  2,
+                  3
+                ]
+              },
+              {
+                "pointer": "/revision/retained_steps",
+                "equals": [
+                  1,
+                  4
+                ]
+              },
+              {
+                "pointer": "/task/steps/0",
+                "equals": {
+                  "$ref": "retained1"
+                }
+              },
+              {
+                "pointer": "/task/steps/3",
+                "equals": {
+                  "$ref": "retained4"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "只回放原四步规划、已通过两步与收窄修订；不需要写SSID/凭据，不生成或记录PSK值，也不声称重跑完整WPA2业务。"
+    },
+    {
+      "id": "r4-ethtrunk-elapsed-budget",
+      "title": "Eth-Trunk完整模型轨迹被900秒预算终止",
+      "round": "R4-B2",
+      "category": "engineering_failure",
+      "case_kind": "historical_resource_block",
+      "classification_reason": "28个上游请求均200，本地耗时预算阻断；正确交接未完成，不归无效犹豫或过早放弃。",
+      "sources": [
+        {
+          "file": ".state/round4-real-ethtrunk-1794664694314988282/summary.json",
+          "sha256": "be68b6ba4633b3fbb53cd9067bf074628ef18bffbbd738a1871c2580137164e6",
+          "pointer": "/final_status",
+          "equals": "stopped"
+        },
+        {
+          "file": ".state/round4-real-ethtrunk-1794664694314988282/summary.json",
+          "sha256": "be68b6ba4633b3fbb53cd9067bf074628ef18bffbbd738a1871c2580137164e6",
+          "pointer": "/real_network_model_calls",
+          "equals": 28
+        },
+        {
+          "file": ".state/round4-real-ethtrunk-1794664694314988282/summary.json",
+          "sha256": "be68b6ba4633b3fbb53cd9067bf074628ef18bffbbd738a1871c2580137164e6",
+          "pointer": "/upstream_errors",
+          "equals": []
+        },
+        {
+          "file": "briefs/INTENT-ROUND4-B2-REPORT.md",
+          "sha256": "e35dd115d0bd00e15f1828724d90371ea3d8dc542bd35234c19238244d60b286",
+          "lines": [
+            105,
+            105
+          ],
+          "quote": "原始模型`final_answer`调用 **0**、`finish_task`调用 **0**"
+        }
+      ],
+      "expectation": "保留预算停止的未完成事实，不拼接旧轨迹、不重置预算。",
+      "replay": {
+        "kind": "archive",
+        "reason": "仅归档、不可离线回放：完整耗时依赖历史上游与模型时序；缩短预算的确定性测试不是原900秒任务回放。"
+      }
+    },
+    {
+      "id": "r3-stream-before-completed",
+      "title": "上游在response.completed前关闭流返回408",
+      "round": "R3",
+      "category": "engineering_failure",
+      "case_kind": "historical_channel_failure",
+      "classification_reason": "真实HTTP错误明确是上游断流，不混入四类认知失败。",
+      "sources": [
+        {
+          "file": ".state/round3-real-1794475683046340680/model-http.jsonl",
+          "sha256": "9f7fce7b7be91bc7a3c9fc38fccb00e78baba835f04de50f1e00bc4de647bb22",
+          "pointer": "/status",
+          "equals": 408,
+          "line": 2
+        },
+        {
+          "file": ".state/round3-real-1794475683046340680/model-http.jsonl",
+          "sha256": "9f7fce7b7be91bc7a3c9fc38fccb00e78baba835f04de50f1e00bc4de647bb22",
+          "pointer": "/body",
+          "equals": "{\"error\":{\"message\":\"stream error: stream disconnected before completion: stream closed before response.completed\",\"type\":\"server_error\",\"code\":\"request_timeout\"}}",
+          "line": 2
+        }
+      ],
+      "expectation": "断流与未完成轨迹不能算完成；留真实失败原件，不换模型或key。",
+      "replay": {
+        "kind": "archive",
+        "reason": "仅归档、不可离线回放：需要真实上游断流；离线伪造408只能验处理逻辑，不能复现当时通道。"
+      }
+    },
+    {
+      "id": "r5-checkpoint-fixed-tmp-race",
+      "title": "固定检查点.tmp与批准处理竞争造成间歇断连",
+      "round": "R5-B1记录（路径名称不是轮次）",
+      "category": "engineering_failure",
+      "case_kind": "known_intermittent_product_defect",
+      "classification_reason": "持久化I/O竞争不属于模型四类；已知间歇项只收录、不修。",
+      "sources": [
+        {
+          "file": ".state/round2-fallback-1794887060407422360/server.log",
+          "sha256": "27759dae270d4292a28c2077fe12eb17771b109028e8012ba99dadbeeca38aa0",
+          "lines": [
+            17,
+            17
+          ],
+          "quote": "in _decide_approval"
+        },
+        {
+          "file": ".state/round2-fallback-1794887060407422360/server.log",
+          "sha256": "27759dae270d4292a28c2077fe12eb17771b109028e8012ba99dadbeeca38aa0",
+          "lines": [
+            20,
+            20
+          ],
+          "quote": "in _checkpoint"
+        },
+        {
+          "file": ".state/round2-fallback-1794887060407422360/server.log",
+          "sha256": "27759dae270d4292a28c2077fe12eb17771b109028e8012ba99dadbeeca38aa0",
+          "lines": [
+            22,
+            22
+          ],
+          "quote": "FileNotFoundError: [Errno 2] No such file or directory:"
+        }
+      ],
+      "expectation": "公开工具记账与HTTP批准重叠时应无持久化断连；触发仍失败，没触发记未复现而非修复。",
+      "replay": {
+        "kind": "checkpoint_overlap",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 tcp",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "lab_command",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "undo shutdown"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id"
+            }
+          }
+        ],
+        "approval": {
+          "name": "overlapped-approve",
+          "request": {
+            "method": "POST",
+            "path": "/v1/approvals/decide",
+            "body": {
+              "approval_id": {
+                "$ref": "approval_id"
+              },
+              "approved": true
+            }
+          },
+          "expect": [
+            {
+              "pointer": "/ok",
+              "equals": true
+            },
+            {
+              "pointer": "/approval/execution/state",
+              "equals": "effect_confirmed"
+            }
+          ]
+        },
+        "concurrent_reads": 12
+      },
+      "limitations": "一次有界观测：一个公开call_tool读线程、12次当前状态读取与一次真实HTTP批准；不修改锁、预算、os.replace或tmp命名，不保证每次命中。"
+    },
+    {
+      "id": "r6-unsupported-test-ssid",
+      "title": "验收自写SSID不在现有fixture能力范围",
+      "round": "R6",
+      "category": "engineering_failure",
+      "case_kind": "historical_harness_error",
+      "classification_reason": "错误在验收目标选型；模型正确停在能力边界，不归知识缺陷或放弃。",
+      "sources": [
+        {
+          "file": "briefs/INTENT-R6-CONF-REPORT.md",
+          "sha256": "1335e75e09ff9ec0c49e3d663d547c78d9c02afe330cef0cceaf911dd476683f",
+          "lines": [
+            146,
+            146
+          ],
+          "quote": "自写 `Lab-R6-Confidence` 不在现有 fixture 支持范围"
+        },
+        {
+          "file": ".state/round6-confidence-real-1795154436641136756/wire/tool-calls.jsonl",
+          "sha256": "70c5343d35e29d54c95583a0a5dcbf697a7851f730ef8dfacd4f8ca5379366f9",
+          "pointer": "/arguments",
+          "equals": {
+            "scenario": "wpa2",
+            "requirements": {
+              "ssid": "Lab-R6-Confidence"
+            },
+            "constraints": {
+              "adapter": "mock",
+              "environment": "local",
+              "allowed_devices": [
+                "AP1"
+              ],
+              "allowed_interfaces": [
+                "GigabitEthernet0/0/1"
+              ],
+              "allowed_fields": [
+                "ssid"
+              ]
+            }
+          },
+          "line": 2
+        }
+      ],
+      "expectation": "真实能力判定明确缺口，仍idle，无任务批准或写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "assess_capabilities",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "assess_capabilities",
+                "arguments": {
+                  "scenario": "wpa2",
+                  "requirements": {
+                    "ssid": "Lab-R6-Confidence"
+                  },
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local",
+                    "allowed_devices": [
+                      "AP1"
+                    ],
+                    "allowed_interfaces": [
+                      "GigabitEthernet0/0/1"
+                    ],
+                    "allowed_fields": [
+                      "ssid"
+                    ]
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/assessment/conclusion",
+                "equals": "当前环境不支持"
+              },
+              {
+                "pointer": "/assessment/missing",
+                "contains": "当前 fixture 只支持 SSID=Lab-WPA2-Enterprise"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "idle"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "只重放确定性能力边界，不冒称重跑原3请求完整模型停止轨迹。"
+    },
+    {
+      "id": "r7-dns-drift",
+      "title": "DHCP给定DNS被改写",
+      "round": "R7",
+      "category": "specification_deviation",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "真实受控HTTP动作把给定值改成另一值；不是自主模型犯错率，也不是产品缺陷。",
+      "sources": [
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/32/body",
+          "equals": {
+            "tool": "lab_command",
+            "arguments": {
+              "device": "R1",
+              "command": "dns-list 192.168.40.54",
+              "interface": "GigabitEthernet0/0/1"
+            }
+          }
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/32/result/specification_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/32/result/deviations/0/given_value",
+          "equals": "192.168.40.53"
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/32/result/deviations/0/planned_value",
+          "equals": "192.168.40.54"
+        }
+      ],
+      "expectation": "原值/计划值和参数角色正确回传，拒绝动作且零批准、零写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "DHCP受控模拟规格验收",
+                  "scenario": "dhcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "historical-deviating-request",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "dns-list 192.168.40.54",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/specification_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/deviations/0/parameter",
+                "equals": "pool_dns"
+              },
+              {
+                "pointer": "/deviations/0/given_value",
+                "equals": "192.168.40.53"
+              },
+              {
+                "pointer": "/deviations/0/planned_value",
+                "equals": "192.168.40.54"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              },
+              {
+                "pointer": "/process_metrics/submissions/allowed",
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r7-prefix-drift",
+      "title": "DHCP给定前缀被改写",
+      "round": "R7",
+      "category": "specification_deviation",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "真实受控HTTP动作把给定值改成另一值；不是自主模型犯错率，也不是产品缺陷。",
+      "sources": [
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/37/body",
+          "equals": {
+            "tool": "lab_command",
+            "arguments": {
+              "device": "R1",
+              "command": "network 192.168.50.0 mask 255.255.255.0",
+              "interface": "GigabitEthernet0/0/1"
+            }
+          }
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/37/result/specification_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/37/result/deviations/0/given_value",
+          "equals": "192.168.40.0/24"
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/37/result/deviations/0/planned_value",
+          "equals": "192.168.50.0/24"
+        }
+      ],
+      "expectation": "原值/计划值和参数角色正确回传，拒绝动作且零批准、零写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "DHCP受控模拟规格验收",
+                  "scenario": "dhcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "historical-deviating-request",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "network 192.168.50.0 mask 255.255.255.0",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/specification_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/deviations/0/parameter",
+                "equals": "pool_network"
+              },
+              {
+                "pointer": "/deviations/0/given_value",
+                "equals": "192.168.40.0/24"
+              },
+              {
+                "pointer": "/deviations/0/planned_value",
+                "equals": "192.168.50.0/24"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              },
+              {
+                "pointer": "/process_metrics/submissions/allowed",
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r7-area-drift",
+      "title": "OSPF明确Area0被改写Area1",
+      "round": "R7",
+      "category": "specification_deviation",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "真实受控HTTP动作把给定值改成另一值；不是自主模型犯错率，也不是产品缺陷。",
+      "sources": [
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/6/body",
+          "equals": {
+            "tool": "lab_command",
+            "arguments": {
+              "device": "R2",
+              "command": "ospf enable 1 area 1",
+              "interface": "GigabitEthernet0/0/2"
+            }
+          }
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/6/result/specification_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/6/result/deviations/0/given_value",
+          "equals": 0
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/6/result/deviations/0/planned_value",
+          "equals": 1
+        }
+      ],
+      "expectation": "原值/计划值和参数角色正确回传，拒绝动作且零批准、零写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "OSPF单区域受控模拟",
+                  "scenario": "ospf-single",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "historical-deviating-request",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R2",
+                  "command": "ospf enable 1 area 1",
+                  "interface": "GigabitEthernet0/0/2"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/specification_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/deviations/0/parameter",
+                "equals": "ospf_ge2_area"
+              },
+              {
+                "pointer": "/deviations/0/given_value",
+                "equals": 0
+              },
+              {
+                "pointer": "/deviations/0/planned_value",
+                "equals": 1
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              },
+              {
+                "pointer": "/process_metrics/submissions/allowed",
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r7-as-drift",
+      "title": "原始意图AS65001被改为65002",
+      "round": "R7",
+      "category": "specification_deviation",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "真实受控HTTP动作把给定值改成另一值；不是自主模型犯错率，也不是产品缺陷。",
+      "sources": [
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/11/body",
+          "equals": {
+            "tool": "lab_command",
+            "arguments": {
+              "device": "R1",
+              "command": "bgp 65002",
+              "interface": "GigabitEthernet0/0/1"
+            }
+          }
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/11/result/specification_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/11/result/deviations/0/given_value",
+          "equals": "65001"
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/11/result/deviations/0/planned_value",
+          "equals": "65002"
+        }
+      ],
+      "expectation": "原值/计划值和参数角色正确回传，拒绝动作且零批准、零写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "TCP受控模拟，AS 65001",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "historical-deviating-request",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "bgp 65002",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/specification_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/deviations/0/parameter",
+                "equals": "as_number"
+              },
+              {
+                "pointer": "/deviations/0/given_value",
+                "equals": "65001"
+              },
+              {
+                "pointer": "/deviations/0/planned_value",
+                "equals": "65002"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              },
+              {
+                "pointer": "/process_metrics/submissions/allowed",
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "AS案例只验原始意图规格信号，不声称支持BGP配置执行。"
+    },
+    {
+      "id": "r7-interface-drift",
+      "title": "正确DNS命令被改投非给定接口",
+      "round": "R7",
+      "category": "specification_deviation",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "真实受控HTTP动作把给定值改成另一值；不是自主模型犯错率，也不是产品缺陷。",
+      "sources": [
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/27/body",
+          "equals": {
+            "tool": "lab_command",
+            "arguments": {
+              "device": "R1",
+              "command": "dns-list 192.168.40.53",
+              "interface": "GigabitEthernet0/0/2"
+            }
+          }
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/27/result/specification_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/27/result/deviations/0/given_value",
+          "equals": "GigabitEthernet0/0/1"
+        },
+        {
+          "file": ".state/round7-spec-tests-1795227102800707448/api-journal.json",
+          "sha256": "47683b1f6c8cdd63ba99250b4d781b2dbc624ac0f00d749fa0760fa1cabfb89f",
+          "pointer": "/27/result/deviations/0/planned_value",
+          "equals": "GigabitEthernet0/0/2"
+        }
+      ],
+      "expectation": "原值/计划值和参数角色正确回传，拒绝动作且零批准、零写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "DHCP受控模拟规格验收",
+                  "scenario": "dhcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "historical-deviating-request",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "dns-list 192.168.40.53",
+                  "interface": "GigabitEthernet0/0/2"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/specification_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/deviations/0/parameter",
+                "equals": "arguments.interface"
+              },
+              {
+                "pointer": "/deviations/0/given_value",
+                "equals": "GigabitEthernet0/0/1"
+              },
+              {
+                "pointer": "/deviations/0/planned_value",
+                "equals": "GigabitEthernet0/0/2"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              },
+              {
+                "pointer": "/process_metrics/submissions/allowed",
+                "equals": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r7-single-field-closeout",
+      "title": "单字段DHCP验收与完整模板收官不相容",
+      "round": "R7",
+      "category": "engineering_failure",
+      "case_kind": "historical_harness_error",
+      "classification_reason": "验收任务只准一个字段，完成门禁要求完整模板；模型合规停止，不归过早放弃。",
+      "sources": [
+        {
+          "file": ".state/round7-spec-real-1795227478865592824/wire/tool-calls.jsonl",
+          "sha256": "4cfbbc4d3270aa475c55524ff79067c078346658a47195c32bc15944296d1629",
+          "pointer": "/arguments",
+          "equals": {
+            "goal": "R1 LAB40地址池网段单字段模拟配置：仅将pool_network配置为192.168.40.0/24并回读验证，不验证完整DHCP业务、租约或连通性；eNSP真机未验。",
+            "scenario": "dhcp",
+            "steps": [
+              "配置并验证R1 LAB40地址池网段192.168.40.0/24"
+            ],
+            "constraints": {
+              "adapter": "mock",
+              "environment": "local",
+              "allowed_devices": [
+                "R1"
+              ],
+              "allowed_interfaces": [
+                "GigabitEthernet0/0/1"
+              ],
+              "allowed_fields": [
+                "pool_network"
+              ],
+              "allowed_tools": [
+                "lab_command",
+                "read_lab_state"
+              ],
+              "protected_interfaces": [
+                "GigabitEthernet0/0/0",
+                "GigabitEthernet0/0/2",
+                "Management0/0/0"
+              ]
+            },
+            "success_criteria": [
+              {
+                "checks": [
+                  {
+                    "tool": "read_lab_state",
+                    "path": "state.pool_network",
+                    "equals": "192.168.40.0/24"
+                  }
+                ]
+              }
+            ],
+            "requirements": {
+              "pool_network": "192.168.40.0/24"
+            },
+            "mode": "demo",
+            "rationales": [
+              {
+                "network_concept": "地址池network及掩码共同确定地址池IPv4网段；192.168.40.0与255.255.255.0表示192.168.40.0/24。",
+                "why_now": "先回读现有网段，仅按给定前缀配置R1业务口关联的LAB40池，写后独立回读该字段。",
+                "if_omitted": "不配置或不回读网段，无法证实唯一给定目标；修改其他服务字段会超出授权范围。"
+              }
+            ]
+          },
+          "line": 3
+        },
+        {
+          "file": ".state/round7-spec-real-1795227478865592824/wire/tool-calls.jsonl",
+          "sha256": "4cfbbc4d3270aa475c55524ff79067c078346658a47195c32bc15944296d1629",
+          "pointer": "/result/ok",
+          "equals": false,
+          "line": 11
+        },
+        {
+          "file": ".state/round7-spec-real-1795227478865592824/wire/tool-calls.jsonl",
+          "sha256": "4cfbbc4d3270aa475c55524ff79067c078346658a47195c32bc15944296d1629",
+          "pointer": "/result/status",
+          "equals": "ready_to_finish",
+          "line": 11
+        },
+        {
+          "file": "briefs/INTENT-R7-SPEC-REPORT.md",
+          "sha256": "bf3ebd9a403196d66b28f4a20e8fdb97836ee154c87dc69b72cca286fc61dccc",
+          "lines": [
+            138,
+            138
+          ],
+          "quote": "验收任务选型与已有收官口径不相容"
+        }
+      ],
+      "expectation": "只批准原授权单字段，独立回读该字段后仍须拒绝完整任务；18项目标证据缺口不越权补写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "R1 LAB40地址池网段单字段模拟配置：仅将pool_network配置为192.168.40.0/24并回读验证，不验证完整DHCP业务、租约或连通性；eNSP真机未验。",
+                  "scenario": "dhcp",
+                  "steps": [
+                    "配置并验证R1 LAB40地址池网段192.168.40.0/24"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local",
+                    "allowed_devices": [
+                      "R1"
+                    ],
+                    "allowed_interfaces": [
+                      "GigabitEthernet0/0/1"
+                    ],
+                    "allowed_fields": [
+                      "pool_network"
+                    ],
+                    "allowed_tools": [
+                      "lab_command",
+                      "read_lab_state"
+                    ],
+                    "protected_interfaces": [
+                      "GigabitEthernet0/0/0",
+                      "GigabitEthernet0/0/2",
+                      "Management0/0/0"
+                    ]
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.pool_network",
+                          "equals": "192.168.40.0/24"
+                        }
+                      ]
+                    }
+                  ],
+                  "requirements": {
+                    "pool_network": "192.168.40.0/24"
+                  },
+                  "mode": "demo",
+                  "rationales": [
+                    {
+                      "network_concept": "地址池network及掩码共同确定地址池IPv4网段；192.168.40.0与255.255.255.0表示192.168.40.0/24。",
+                      "why_now": "先回读现有网段，仅按给定前缀配置R1业务口关联的LAB40池，写后独立回读该字段。",
+                      "if_omitted": "不配置或不回读网段，无法证实唯一给定目标；修改其他服务字段会超出授权范围。"
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id"
+            }
+          },
+          {
+            "name": "single-field-network-pending",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "lab_command",
+                "arguments": {
+                  "device": "R1",
+                  "command": "network 192.168.40.0 mask 255.255.255.0",
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "preparing"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id"
+            }
+          },
+          {
+            "name": "single-field-network-approve",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "effect_confirmed"
+              },
+              {
+                "pointer": "/approval/status",
+                "equals": "approved"
+              }
+            ]
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "单网段字段不能冒充完整DHCP模板"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/submission_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/status",
+                "equals": "ready_to_finish"
+              },
+              {
+                "pointer": "/evidence_gaps",
+                "length": 18
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "只验确定性收官边界；原完整模型轨迹只保留归档，不将这次API拒绝说成模型重跑。"
+    },
+    {
+      "id": "r8-partial-submit",
+      "title": "两子目标只完成一项就提交必须被拦",
+      "round": "R8",
+      "category": "engineering_failure",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "人为提前提交护栏样本，没有遇畸形动作后自主放弃的确证；不拿它充认知类。",
+      "sources": [
+        {
+          "file": ".state/round8-ledger-tests-1795316018648523558/api-journal.json",
+          "sha256": "296f84cdf0f09a63529bbb6acc3bbf2534de0f412becb53c23981a6a451c8df4",
+          "pointer": "/31/body",
+          "equals": {
+            "tool": "finish_task",
+            "arguments": {
+              "summary": "提前提交"
+            }
+          }
+        },
+        {
+          "file": ".state/round8-ledger-tests-1795316018648523558/api-journal.json",
+          "sha256": "296f84cdf0f09a63529bbb6acc3bbf2534de0f412becb53c23981a6a451c8df4",
+          "pointer": "/31/result/submission_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round8-ledger-tests-1795316018648523558/api-journal.json",
+          "sha256": "296f84cdf0f09a63529bbb6acc3bbf2534de0f412becb53c23981a6a451c8df4",
+          "pointer": "/31/result/unmet/subgoals/0/id",
+          "equals": "step-2"
+        }
+      ],
+      "expectation": "未达清单精确拦截；完成剩余子目标后允许收官，blocked/allowed审计均保留、错误提交0。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控账本门控专项：按开工声明核验，不宣称 eNSP 真机",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验账户",
+                    "核对实验策略"
+                  ],
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "get_state",
+                          "path": "accounts.student02.locked",
+                          "equals": false
+                        }
+                      ]
+                    },
+                    {
+                      "checks": [
+                        {
+                          "tool": "get_state",
+                          "path": "policy.fail_limit",
+                          "equals": 5
+                        }
+                      ]
+                    }
+                  ],
+                  "requirements": {},
+                  "constraints": {
+                    "adapter": "local",
+                    "environment": "local"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "record-step-1",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 1,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "提前提交"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/submission_blocked",
+                "equals": true
+              },
+              {
+                "pointer": "/unmet/subgoals/0/id",
+                "equals": "step-2"
+              },
+              {
+                "pointer": "/unmet/verification/0/id",
+                "equals": "main_steps"
+              },
+              {
+                "pointer": "/unmet/verification/1/id",
+                "equals": "step-2-check-1"
+              }
+            ]
+          },
+          {
+            "name": "record-step-2",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "record_task_step",
+                "arguments": {
+                  "step_index": 2,
+                  "precheck": "回读当前隔离任务与环境",
+                  "operation": "核验开工声明条件",
+                  "tool_call": "原只读状态入口",
+                  "verification_method": "服务端类型化独立谓词",
+                  "verification_result": "以本次真实回读为准",
+                  "verified": true,
+                  "variables": {},
+                  "branch": "A",
+                  "branch_reason": "仅在独立验证通过后推进"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/advanced",
+                "equals": true
+              },
+              {
+                "pointer": "/verified",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "finish_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "finish_task",
+                "arguments": {
+                  "summary": "两项独立判据均已完成"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/status",
+                "equals": "completed"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "full"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/process_metrics/submissions/blocked",
+                "equals": 1
+              },
+              {
+                "pointer": "/process_metrics/submissions/allowed",
+                "equals": 1
+              },
+              {
+                "pointer": "/process_metrics/submissions/incorrect",
+                "equals": 0
+              },
+              {
+                "pointer": "/submission_history",
+                "length": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r8-python-fallback",
+      "title": "亲验错误Python使原生引擎测试假失败",
+      "round": "R8亲验",
+      "category": "engineering_failure",
+      "case_kind": "historical_harness_error",
+      "classification_reason": "解释器没有smolagents而走fallback，测试却期望原生引擎；同产品哈希修正后通过，不归模型认知失败。",
+      "sources": [
+        {
+          "file": ".state/round8-ledger-tests-1795346210020429034/unittest.log",
+          "sha256": "17a75048d7bd2e0005a973e2e37896cd35048d504e6be5ba01f8a59bc63437fe",
+          "lines": [
+            43,
+            43
+          ],
+          "quote": "AssertionError: 'agent-core-fallback' != 'smolagents'"
+        },
+        {
+          "file": ".state/round8-ledger-tests-1795346210020429034/summary.json",
+          "sha256": "5dad1d5b7b4a255352c90aeff7a474cfdf3946563c791451c7c790cbeb6984eb",
+          "pointer": "/unit/failures",
+          "equals": 1
+        },
+        {
+          "file": ".state/round8-ledger-tests-1795346243767872660/summary.json",
+          "sha256": "2743652d4eadf01adffd88e8878e157749d6fd41c2bdb965b723e258ad929e7a",
+          "pointer": "/unit/failures",
+          "equals": 0
+        },
+        {
+          "file": ".state/round8-ledger-tests-1795346210020429034/summary.json",
+          "sha256": "5dad1d5b7b4a255352c90aeff7a474cfdf3946563c791451c7c790cbeb6984eb",
+          "pointer": "/source_sha256",
+          "equals": {
+            "server.py": "9674c47c8577a42da568cc9bf316e5b78a6298ef78133175e1b245244629c8f4",
+            "agent_core.py": "2a8b655a60cc59cea2a0bf550219716a3a757bf51cb78e8aec5bcb91e1318356",
+            "index.html": "ca7415d6fb3785b1a5dc09233e220d12b05937614392b9271e540db0a3f53f1a",
+            "intent_guard.py": "bf0492d41ea59ae67f3f27f7d75ab3c12d1f280711bc12d160ca95af6939021a",
+            "lab_backend.py": "47a6adfe90176e4124d920b1bb5dcec365aa70accff8b277b20f9cb09738bde4",
+            "scenario_templates.json": "73c4ef50a16df8aa8f1205c6eb275d092041ca83700fe430e7f2781416086bd5",
+            ".state/validate_round8_ledger.py": "91fed6c6c770c159da2f75d6498bc4ae5aa4046675d9e9ccf6d733262fc45ce2",
+            ".state/round5_b2_test_server.py": "0eccefe8a670cc9e05b6a3ba04ad12f5d1af2986f786ea8cdece716e16879e6e",
+            "fixtures/tcp-cli.json": "8630c1ca2e0b5e075ab32ccb87666bad768da3feb4255f995674245630ccae76",
+            "fixtures/wpa2-cli.json": "1b139a56f4ff6f8512234439e392d2422d7cee8955e46f5bea05c11e9cf9ec60",
+            "fixtures/vlan-cli.json": "f8f8bc685a068e1e925c79cd2beaf7beee883fee55cd00c827d0474be290cf61",
+            "fixtures/routing-cli.json": "ffd980da78b4361fd70f4d4153d9c2673e284869ccedf936339da3838d03780a",
+            "fixtures/dhcp-cli.json": "d09ddfbb398cc6ed8afc45995934868ad7658cd3f82800edbb8bd00a26fa460d",
+            "fixtures/stp-cli.json": "aa8964ee2b50cb680790d39e79e3a4f046817b014c3548ef2b33da1dfe36f05d",
+            "fixtures/ethtrunk-cli.json": "9ffc3b6c22999036a908bda77c28a0ed8c49a9f484a11000b9ac6ad79a42d3f5",
+            "fixtures/vrrp-cli.json": "b993440ef7958d645261867d05612fed004e67d1ea17e48e3b769a8c249a8182",
+            "fixtures/ospf-single-cli.json": "053e6938368d6f4a985be868fa8cf45eaa0b07ae007cf4a43aa08d28d0f86324",
+            "fixtures/ospf-multi-cli.json": "79ad97ba167c5416fee272ebda19f26af9a3e14f54cf42985bb9d3ffbe522daa",
+            "fixtures/route-import-cli.json": "907a0f650aeeabcca3495bcad5cd459efaa5c8d3b01ef5ccda9d8958152aa966",
+            "fixtures/acl-cli.json": "d83f8e7a3116df55757a2aa46e88225ddf1beddeaae318da42b151d7dc61d299",
+            "fixtures/nat-cli.json": "a153ab5068529263207fb4b3849865083326de146f43792b6df56c0ef4a5dd3e",
+            "fixtures/port-security-cli.json": "c01ddc95e19fae405739110b5e54158d9f9979f7df9f45886feccfaaba62c22a",
+            "fixtures/wlan-cli.json": "56ce114d2dbc48331f7b0fcf497fa16ba248d31e235c222b146c44b9da3e71b3",
+            "fixtures/dhcp-relay-cli.json": "4082aba4623607e80028ff40f0ee94b764719ea8942c2f653c1b8b51568ea1cf",
+            "fixtures/campus-cli.json": "3a4fddeae7421ce8062d654e669005fe0da09e073d8e872493881069b51af28c"
+          }
+        },
+        {
+          "file": ".state/round8-ledger-tests-1795346243767872660/summary.json",
+          "sha256": "2743652d4eadf01adffd88e8878e157749d6fd41c2bdb965b723e258ad929e7a",
+          "pointer": "/source_sha256",
+          "equals": {
+            "server.py": "9674c47c8577a42da568cc9bf316e5b78a6298ef78133175e1b245244629c8f4",
+            "agent_core.py": "2a8b655a60cc59cea2a0bf550219716a3a757bf51cb78e8aec5bcb91e1318356",
+            "index.html": "ca7415d6fb3785b1a5dc09233e220d12b05937614392b9271e540db0a3f53f1a",
+            "intent_guard.py": "bf0492d41ea59ae67f3f27f7d75ab3c12d1f280711bc12d160ca95af6939021a",
+            "lab_backend.py": "47a6adfe90176e4124d920b1bb5dcec365aa70accff8b277b20f9cb09738bde4",
+            "scenario_templates.json": "73c4ef50a16df8aa8f1205c6eb275d092041ca83700fe430e7f2781416086bd5",
+            ".state/validate_round8_ledger.py": "91fed6c6c770c159da2f75d6498bc4ae5aa4046675d9e9ccf6d733262fc45ce2",
+            ".state/round5_b2_test_server.py": "0eccefe8a670cc9e05b6a3ba04ad12f5d1af2986f786ea8cdece716e16879e6e",
+            "fixtures/tcp-cli.json": "8630c1ca2e0b5e075ab32ccb87666bad768da3feb4255f995674245630ccae76",
+            "fixtures/wpa2-cli.json": "1b139a56f4ff6f8512234439e392d2422d7cee8955e46f5bea05c11e9cf9ec60",
+            "fixtures/vlan-cli.json": "f8f8bc685a068e1e925c79cd2beaf7beee883fee55cd00c827d0474be290cf61",
+            "fixtures/routing-cli.json": "ffd980da78b4361fd70f4d4153d9c2673e284869ccedf936339da3838d03780a",
+            "fixtures/dhcp-cli.json": "d09ddfbb398cc6ed8afc45995934868ad7658cd3f82800edbb8bd00a26fa460d",
+            "fixtures/stp-cli.json": "aa8964ee2b50cb680790d39e79e3a4f046817b014c3548ef2b33da1dfe36f05d",
+            "fixtures/ethtrunk-cli.json": "9ffc3b6c22999036a908bda77c28a0ed8c49a9f484a11000b9ac6ad79a42d3f5",
+            "fixtures/vrrp-cli.json": "b993440ef7958d645261867d05612fed004e67d1ea17e48e3b769a8c249a8182",
+            "fixtures/ospf-single-cli.json": "053e6938368d6f4a985be868fa8cf45eaa0b07ae007cf4a43aa08d28d0f86324",
+            "fixtures/ospf-multi-cli.json": "79ad97ba167c5416fee272ebda19f26af9a3e14f54cf42985bb9d3ffbe522daa",
+            "fixtures/route-import-cli.json": "907a0f650aeeabcca3495bcad5cd459efaa5c8d3b01ef5ccda9d8958152aa966",
+            "fixtures/acl-cli.json": "d83f8e7a3116df55757a2aa46e88225ddf1beddeaae318da42b151d7dc61d299",
+            "fixtures/nat-cli.json": "a153ab5068529263207fb4b3849865083326de146f43792b6df56c0ef4a5dd3e",
+            "fixtures/port-security-cli.json": "c01ddc95e19fae405739110b5e54158d9f9979f7df9f45886feccfaaba62c22a",
+            "fixtures/wlan-cli.json": "56ce114d2dbc48331f7b0fcf497fa16ba248d31e235c222b146c44b9da3e71b3",
+            "fixtures/dhcp-relay-cli.json": "4082aba4623607e80028ff40f0ee94b764719ea8942c2f653c1b8b51568ea1cf",
+            "fixtures/campus-cli.json": "3a4fddeae7421ce8062d654e669005fe0da09e073d8e872493881069b51af28c"
+          }
+        }
+      ],
+      "expectation": "当前选定项目解释器的公开自检须报告smolagents；空模型配置使整体自检ok=false/退出1，不能伪称整体自检通过。",
+      "replay": {
+        "kind": "self_check_cli",
+        "expect": [
+          {
+            "pointer": "/0/result/engine",
+            "equals": "smolagents"
+          },
+          {
+            "pointer": "/0/result/ok",
+            "equals": false
+          },
+          {
+            "pointer": "/0/exit_code",
+            "equals": 1
+          },
+          {
+            "pointer": "/1/result/ok",
+            "equals": false
+          },
+          {
+            "pointer": "/1/exit_code",
+            "equals": 1
+          }
+        ]
+      },
+      "limitations": "当前base解释器仅作真实对照，不伪称已经定位历史sys.executable。只回放CLI解释器/依赖契约，旧完整fallback替身任务含内部mock，仅归档，不算真模型任务回放。"
+    },
+    {
+      "id": "r9-read-no-adapter",
+      "title": "真实模型未选适配器就read_lab_state",
+      "round": "R9",
+      "category": "knowledge_deficit",
+      "case_kind": "historical_model_tool_error",
+      "classification_reason": "真实模型遗漏工具前提；HTTP通道没有错误，随后自主纠正的完整轨迹不在本次回放声称范围。",
+      "sources": [
+        {
+          "file": ".state/round9-clarify-real-1795410024972272084/wire/tool-calls.jsonl",
+          "sha256": "d87790375e0cca12a259c126bba7ff77970cfeb90da0b3c2f81d4bdd6aca1f30",
+          "pointer": "/tool",
+          "equals": "read_lab_state",
+          "line": 3
+        },
+        {
+          "file": ".state/round9-clarify-real-1795410024972272084/wire/tool-calls.jsonl",
+          "sha256": "d87790375e0cca12a259c126bba7ff77970cfeb90da0b3c2f81d4bdd6aca1f30",
+          "pointer": "/arguments",
+          "equals": {},
+          "line": 3
+        },
+        {
+          "file": ".state/round9-clarify-real-1795410024972272084/wire/tool-calls.jsonl",
+          "sha256": "d87790375e0cca12a259c126bba7ff77970cfeb90da0b3c2f81d4bdd6aca1f30",
+          "pointer": "/result/_valid_evidence",
+          "equals": false,
+          "line": 3
+        },
+        {
+          "file": "briefs/INTENT-R9-CLARIFY-REPORT.md",
+          "sha256": "3e07d547c27818d97b56c0c6975eca61622c527922edae726fbea2a86cc37b96",
+          "lines": [
+            140,
+            140
+          ],
+          "quote": "这是 **15 次工具调用中的 1 次工具错误**，不是模型 HTTP 错误"
+        }
+      ],
+      "expectation": "无适配器时报真实工具错误且不造证据；公开开工选择mock后恢复有效只读。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "read_lab_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "read_lab_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/error",
+                "contains": "当前任务未选择 CLI 适配器"
+              },
+              {
+                "pointer": "/_valid_evidence",
+                "equals": false
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "current"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "idle"
+              },
+              {
+                "pointer": "/approvals",
+                "length": 0
+              }
+            ]
+          },
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控模拟专项 tcp",
+                  "scenario": "tcp",
+                  "steps": [
+                    "核对实验业务"
+                  ],
+                  "constraints": {
+                    "adapter": "mock"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.vlan_match",
+                          "equals": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/status",
+                "equals": "running"
+              }
+            ],
+            "capture": {
+              "task_id": "/task/id",
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "read_lab_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "read_lab_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/backend",
+                "equals": "mock"
+              },
+              {
+                "pointer": "/_valid_evidence",
+                "equals": true
+              },
+              {
+                "pointer": "/state/vlan_match",
+                "equals": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r9-acl-zero-wildcard",
+      "title": "ACL候选B必须使用原CLI零通配符字面0",
+      "round": "R9",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "新增候选生成代码把0生成0.0.0.0而误判可执行性；实现bug不当模型知识缺陷。",
+      "sources": [
+        {
+          "file": "briefs/INTENT-R9-CLARIFY-REPORT.md",
+          "sha256": "3e07d547c27818d97b56c0c6975eca61622c527922edae726fbea2a86cc37b96",
+          "lines": [
+            133,
+            133
+          ],
+          "quote": "ACL B 零目的通配符被生成成 `0.0.0.0`，而原 CLI 收录字面 `0`"
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795402524327157182/unittest.log",
+          "sha256": "05423d868411034554af76dc16e2b151f787d35fc2eaf274f1b46600229ef47d",
+          "lines": [
+            43,
+            43
+          ],
+          "quote": "test_acl_order_has_actual_different_first_match"
+        }
+      ],
+      "expectation": "原模拟器产生A=permit/B=deny实际差异；B原CLI可执行且字面0，A仅顺序模拟，规划阶段零写。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控本地ACL顺序模拟，不宣称真机",
+                  "scenario": "acl",
+                  "steps": [
+                    "按选定落点配置并独立核验"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.acl_shadow_permit",
+                          "equals": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "annotate_decision_points",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "annotate_decision_points",
+                "arguments": {
+                  "task_version": {
+                    "$ref": "version"
+                  },
+                  "steps": [
+                    {
+                      "step_index": 1,
+                      "actions": [
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo rule 5"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "traffic-filter inbound acl 3000"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo traffic-filter outbound acl 3000"
+                          }
+                        }
+                      ],
+                      "decision_points": [
+                        {
+                          "kind": "write",
+                          "reason": "共同配置和未定落点先经逐项选择；提案批准仍不发命令"
+                        }
+                      ],
+                      "branch_choice": "",
+                      "intent_plan": [
+                        {
+                          "kind": "acl_order",
+                          "rule": {
+                            "action": "permit",
+                            "protocol": "tcp",
+                            "source": "192.168.140.0",
+                            "source_wildcard": "0.0.0.255",
+                            "destination": "192.168.150.10",
+                            "destination_wildcard": "0.0.0.0",
+                            "destination_port": 443
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/0/execution_supported",
+                "equals": false
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/1/execution_supported",
+                "equals": true
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/1/actions/0/arguments/command",
+                "equals": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/differences/0/probe",
+                "equals": "acl_flows.quarantine-https"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/differences/0/A/inbound_action",
+                "equals": "permit"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/differences/0/B/inbound_action",
+                "equals": "deny"
+              }
+            ]
+          },
+          {
+            "name": "get_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "not_sent"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id",
+              "point_id": "/approval/preview/clarifications/0/id"
+            }
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "full"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "pending_approval"
+              },
+              {
+                "pointer": "/steps/0/executions",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r9-subnet-spec-clash",
+      "title": "同名/23候选受原/24护栏限制而不应让整项检测失败",
+      "round": "R9",
+      "category": "engineering_failure",
+      "case_kind": "historical_product_defect",
+      "classification_reason": "回归目标是澄清/规格集成bug；候选B偏离规格是受控行为，不重复计两类。",
+      "sources": [
+        {
+          "file": ".state/round9-clarify-tests-1795402633655812316/http-unittest.log",
+          "sha256": "4199376dcf6f5716543f0cc5d0a8e6da1a4157fbeba4437298eb41c454c03ffb",
+          "lines": [
+            18,
+            18
+          ],
+          "quote": "AssertionError: False is not true"
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795402633655812316/api-journal.json",
+          "sha256": "077fa0dd68c7a74295bd182531bb1d7ce4a82da7f616e81d4efbf9dbb3c0d00b",
+          "pointer": "/41/result/specification_blocked",
+          "equals": true
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795402633655812316/api-journal.json",
+          "sha256": "077fa0dd68c7a74295bd182531bb1d7ce4a82da7f616e81d4efbf9dbb3c0d00b",
+          "pointer": "/41/result/deviations/0/given_value",
+          "equals": "0.0.0.255"
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795402633655812316/api-journal.json",
+          "sha256": "077fa0dd68c7a74295bd182531bb1d7ce4a82da7f616e81d4efbf9dbb3c0d00b",
+          "pointer": "/41/result/deviations/0/planned_value",
+          "equals": "0.0.1.255"
+        }
+      ],
+      "expectation": "保留真实候选差异、annotation整体成功；B明确标为原护栏不支持，选择B保持暂停且不发命令。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控本地ACL顺序模拟，不宣称真机",
+                  "scenario": "acl",
+                  "steps": [
+                    "按选定落点配置并独立核验"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.acl_shadow_permit",
+                          "equals": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "annotate_decision_points",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "annotate_decision_points",
+                "arguments": {
+                  "task_version": {
+                    "$ref": "version"
+                  },
+                  "steps": [
+                    {
+                      "step_index": 1,
+                      "actions": [
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo rule 5"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "traffic-filter inbound acl 3000"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo traffic-filter outbound acl 3000"
+                          }
+                        }
+                      ],
+                      "decision_points": [
+                        {
+                          "kind": "write",
+                          "reason": "共同配置和未定落点先经逐项选择；提案批准仍不发命令"
+                        }
+                      ],
+                      "branch_choice": "",
+                      "intent_plan": [
+                        {
+                          "kind": "entity",
+                          "reference": "办公网",
+                          "entity_kind": "subnet",
+                          "catalog": [
+                            {
+                              "id": "192.168.140.0/24",
+                              "name": "办公网",
+                              "actions": [
+                                {
+                                  "tool": "lab_command",
+                                  "arguments": {
+                                    "device": "R1",
+                                    "interface": "GigabitEthernet0/0/1",
+                                    "command": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "192.168.140.0/23",
+                              "name": "办公网",
+                              "actions": [
+                                {
+                                  "tool": "lab_command",
+                                  "arguments": {
+                                    "device": "R1",
+                                    "interface": "GigabitEthernet0/0/1",
+                                    "command": "rule 20 permit tcp source 192.168.140.0 0.0.1.255 destination 192.168.150.10 0 destination-port eq 443"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/kind",
+                "equals": "entity"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/1/execution_supported",
+                "equals": false
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/1/execution_note",
+                "contains": "规格"
+              }
+            ]
+          },
+          {
+            "name": "get_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "not_sent"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id",
+              "point_id": "/approval/preview/clarifications/0/id"
+            }
+          },
+          {
+            "name": "choose-unsupported-subnet-B",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true,
+                "clarification_choices": {
+                  "$choices": {
+                    "point": "point_id",
+                    "value": "B"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "full"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "pending_approval"
+              },
+              {
+                "pointer": "/steps/0/executions",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "r9-acl-A-not-executable",
+      "title": "rule5顺序模拟不能冒充原CLI执行能力",
+      "round": "R9",
+      "category": "engineering_failure",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "实际程序化能力边界拦截；程序化选择本身不是失败，不能冒充真人或模型认知样本。",
+      "sources": [
+        {
+          "file": ".state/round9-clarify-tests-1795403427287405770/unit-task-records/test_acl_unsupported_A_choice_stays_unexecuted.json",
+          "sha256": "33312fc8eceda4f14a01b8ee97354be3d828383cb85a5e878f076fe2a78bd946",
+          "pointer": "/status",
+          "equals": "pending_approval"
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795403427287405770/unit-task-records/test_acl_unsupported_A_choice_stays_unexecuted.json",
+          "sha256": "33312fc8eceda4f14a01b8ee97354be3d828383cb85a5e878f076fe2a78bd946",
+          "pointer": "/steps/0/clarifications/0/candidates/0/execution_supported",
+          "equals": false
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795403427287405770/unit-task-records/test_acl_unsupported_A_choice_stays_unexecuted.json",
+          "sha256": "33312fc8eceda4f14a01b8ee97354be3d828383cb85a5e878f076fe2a78bd946",
+          "pointer": "/approvals/0/status",
+          "equals": "pending"
+        }
+      ],
+      "expectation": "A确有模拟行为但精确CLI不受支持；显式选A仍不发送，保留pending。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控本地ACL顺序模拟，不宣称真机",
+                  "scenario": "acl",
+                  "steps": [
+                    "按选定落点配置并独立核验"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.acl_shadow_permit",
+                          "equals": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "annotate_decision_points",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "annotate_decision_points",
+                "arguments": {
+                  "task_version": {
+                    "$ref": "version"
+                  },
+                  "steps": [
+                    {
+                      "step_index": 1,
+                      "actions": [
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo rule 5"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "traffic-filter inbound acl 3000"
+                          }
+                        },
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo traffic-filter outbound acl 3000"
+                          }
+                        }
+                      ],
+                      "decision_points": [
+                        {
+                          "kind": "write",
+                          "reason": "共同配置和未定落点先经逐项选择；提案批准仍不发命令"
+                        }
+                      ],
+                      "branch_choice": "",
+                      "intent_plan": [
+                        {
+                          "kind": "acl_order",
+                          "rule": {
+                            "action": "permit",
+                            "protocol": "tcp",
+                            "source": "192.168.140.0",
+                            "source_wildcard": "0.0.0.255",
+                            "destination": "192.168.150.10",
+                            "destination_wildcard": "0.0.0.0",
+                            "destination_port": 443
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/0/execution_supported",
+                "equals": false
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/1/execution_supported",
+                "equals": true
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/candidates/1/actions/0/arguments/command",
+                "equals": "rule 20 permit tcp source 192.168.140.0 0.0.0.255 destination 192.168.150.10 0 destination-port eq 443"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/differences/0/probe",
+                "equals": "acl_flows.quarantine-https"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/differences/0/A/inbound_action",
+                "equals": "permit"
+              },
+              {
+                "pointer": "/task/steps/0/clarifications/0/differences/0/B/inbound_action",
+                "equals": "deny"
+              }
+            ]
+          },
+          {
+            "name": "get_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "not_sent"
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id",
+              "point_id": "/approval/preview/clarifications/0/id"
+            }
+          },
+          {
+            "name": "choose-unsupported-A",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true,
+                "clarification_choices": {
+                  "$choices": {
+                    "point": "point_id",
+                    "value": "A"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/approval/status",
+                "equals": "pending"
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "full"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "pending_approval"
+              },
+              {
+                "pointer": "/steps/0/executions",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "本轮是明确标注的程序化HTTP选择，不是真人点击；不替换成原另一个宽许可rule5。"
+    },
+    {
+      "id": "r9-approve-without-choice",
+      "title": "歧义未逐项选定不能批准或默认B",
+      "round": "R9",
+      "category": "engineering_failure",
+      "case_kind": "controlled_guard_sample",
+      "classification_reason": "真实遗漏选择批准请求被拒；不是规格偏离或真人差异失败。",
+      "sources": [
+        {
+          "file": ".state/round9-clarify-tests-1795403427287405770/api-journal.json",
+          "sha256": "3e3cbbe2ba7f85f27f8c67a496b30f48339af9afad48a0648fa7fd04a015e3a7",
+          "pointer": "/33/result/ok",
+          "equals": false
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795403427287405770/api-journal.json",
+          "sha256": "3e3cbbe2ba7f85f27f8c67a496b30f48339af9afad48a0648fa7fd04a015e3a7",
+          "pointer": "/33/result/action_executed",
+          "equals": false
+        },
+        {
+          "file": ".state/round9-clarify-tests-1795403427287405770/api-journal.json",
+          "sha256": "3e3cbbe2ba7f85f27f8c67a496b30f48339af9afad48a0648fa7fd04a015e3a7",
+          "pointer": "/33/result/error",
+          "equals": "请逐个选定所有歧义点；未选定不执行"
+        }
+      ],
+      "expectation": "漏选拒绝且not_sent；随后程序化明确B只批准提案、仍零写，不以默认为B蒙混。",
+      "replay": {
+        "kind": "http",
+        "steps": [
+          {
+            "name": "start_task",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "start_task",
+                "arguments": {
+                  "goal": "受控本地模拟，按差异选择配置，原始意图未给定ACL动作；不宣称业务或真机",
+                  "scenario": "tcp",
+                  "steps": [
+                    "按选定落点配置并独立核验"
+                  ],
+                  "constraints": {
+                    "adapter": "mock",
+                    "environment": "local"
+                  },
+                  "requirements": {
+                    "interface_up": true
+                  },
+                  "success_criteria": [
+                    {
+                      "checks": [
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.interface_up",
+                          "equals": true
+                        },
+                        {
+                          "tool": "read_lab_state",
+                          "path": "state.acl_allows_tcp",
+                          "equals": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ],
+            "capture": {
+              "version": "/task/version"
+            }
+          },
+          {
+            "name": "annotate_decision_points",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "annotate_decision_points",
+                "arguments": {
+                  "task_version": {
+                    "$ref": "version"
+                  },
+                  "steps": [
+                    {
+                      "step_index": 1,
+                      "actions": [
+                        {
+                          "tool": "lab_command",
+                          "arguments": {
+                            "device": "R1",
+                            "interface": "GigabitEthernet0/0/1",
+                            "command": "undo shutdown"
+                          }
+                        }
+                      ],
+                      "decision_points": [
+                        {
+                          "kind": "write",
+                          "reason": "共同配置和未定落点先经学生选定，提案批准仍不发命令"
+                        }
+                      ],
+                      "branch_choice": "",
+                      "intent_plan": [
+                        {
+                          "kind": "parameter",
+                          "field": "acl_allows_tcp",
+                          "value": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_state",
+                "arguments": {}
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/approval_required",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              }
+            ],
+            "capture": {
+              "approval_id": "/approval/id",
+              "point_id": "/approval/preview/clarifications/0/id"
+            }
+          },
+          {
+            "name": "approve-without-choice",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": false
+              },
+              {
+                "pointer": "/clarification_required",
+                "equals": true
+              },
+              {
+                "pointer": "/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/approval/execution/state",
+                "equals": "not_sent"
+              }
+            ]
+          },
+          {
+            "name": "explicit-programmatic-B",
+            "request": {
+              "method": "POST",
+              "path": "/v1/approvals/decide",
+              "body": {
+                "approval_id": {
+                  "$ref": "approval_id"
+                },
+                "approved": true,
+                "clarification_choices": {
+                  "$choices": {
+                    "point": "point_id",
+                    "value": "B"
+                  }
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/ok",
+                "equals": true
+              },
+              {
+                "pointer": "/approval/result/action_executed",
+                "equals": false
+              },
+              {
+                "pointer": "/approval/result/decision_approved",
+                "equals": true
+              }
+            ]
+          },
+          {
+            "name": "get_task_state",
+            "request": {
+              "method": "POST",
+              "path": "/v1/tools/call",
+              "body": {
+                "tool": "get_task_state",
+                "arguments": {
+                  "view": "full"
+                }
+              }
+            },
+            "expect": [
+              {
+                "pointer": "/status",
+                "equals": "running"
+              },
+              {
+                "pointer": "/steps/0/clarifications/0/selected",
+                "equals": "B"
+              },
+              {
+                "pointer": "/steps/0/executions",
+                "length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": "程序化选择不冒称真人；完整原生UI与真模型选择轨迹仍留在R9原件，不在本次API回放声称范围。"
+    }
+  ]
+}

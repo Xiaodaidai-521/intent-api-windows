@@ -1,0 +1,14 @@
+{
+  "batch": 7,
+  "brief": "briefs/INTENT-ALGO-BATCH7-BRIEF.md",
+  "completion_marker": "算法第七批全部完成",
+  "model": "gpt-6.2-astra",
+  "note": "产品行为修复批：每条先定根因（产品 bug 最小修／期望与已裁决行为冲突只改期望并披露／驱动缺陷只改驱动）；根因落冻结五函数或 TOOL_DEFS 的停该条只交根因报告。全批目标全回归 1136/1136。",
+  "pre_backup": "~/workspace/intent-api-backup-20261127-batch7pre/",
+  "report": "briefs/INTENT-ALGO-BATCH7-REPORT.md",
+  "sid": "77eb9f5b-1415-44c1-ae4c-00e4cb5e876e",
+  "started": "2026-11-27 22:3x CST",
+  "status": "verified",
+  "user_ruling": "2026-11-27 22:28 用户点选第七批方向「修那 10 条既有失败」（B62 基线 1126/1136 的 10 条批前已有失败）",
+  "verified": "主 agent 2026-11-27 23:4x 亲验：全回归自跑 1136/1136（检查 15630/15630、false_completions 0）；兼容 121/16/15/49、R8 33/33＋HTTP 8/8（48/48 200）、R10 passed=true（22/1/0/5）、新冒烟 17/17（证据 .state/algo2-real-1795792979960115999，11 请求全 200、completed）；产品 diff 仅 server.py _specification_guard +6 行；llm_config SHA 未变。B71 四条为期望修正（旧期望与 R5-B2 预标注＋R3 无证据预算已裁决行为冲突，新断言严：stopped＋8 轮静默＋0 批准 0 执行）；B72 产品最小修；B73 只改驱动。附记：R5 一键入口 run_round5_regressions.py 的 validate_round2 阶段在现树与 batch7pre 均同错（diagnosis-completes KeyError），属批前既有、非本批引入，本批 1136/1136 口径为 evaluate_scenarios 直接跑分。"
+}

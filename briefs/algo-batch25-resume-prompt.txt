@@ -1,0 +1,1 @@
+继续意图网络算法第二十五批（B251）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH25-BRIEF.md 执行——同轮跨工具写盘普查，同一轮里三工具的账本同步与环境持久化次数、逐字节相同写盘的实证计数、账本摘要输入相同性实证；候选只跳过逐字节相同内容的重复写，不跳过取证、核验或提交；三道研究门与收官全套按简报。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。分项报告 briefs/INTENT-ALGO-B251-REPORT.md，总览 briefs/INTENT-ALGO-BATCH25-REPORT.md，总览末行写「算法第二十五批全部完成」才算完。

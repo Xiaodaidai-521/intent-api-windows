@@ -1,0 +1,1 @@
+继续执行意图网络智能体第十五批（B151 普查 _persist_environment）。先读 briefs/INTENT-ALGO-BATCH15-BRIEF.md 与已落盘的 briefs/INTENT-ALGO-B151-REPORT.md（若有）确认进度，从断点续做，不要重跑已完成的普查与验证。候选只能改 _persist_environment 自身，不得顺带改 _checkpoint；其余五函数＋TOOL_DEFS 与批内基线逐字相同，三条硬不变按简报。R8 解冻例外常设化（兼容 summary 仅作冒烟启动凭据，有候选并入时须在本批新树上重跑，源码 SHA 与新树一致；不再为此停下等裁决）。总览 briefs/INTENT-ALGO-BATCH15-REPORT.md 末行写「算法第十五批全部完成」才算完。

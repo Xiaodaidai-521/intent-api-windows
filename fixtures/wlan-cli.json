@@ -1,0 +1,218 @@
+{
+  "scenario": "wlan",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "AC1",
+  "interface": "Wlan-Radio0/0/0",
+  "interfaces": [
+    "Wlan-Radio0/0/0",
+    "GigabitEthernet0/0/1"
+  ],
+  "probe_command": "test wlan service",
+  "initial_state": {
+    "wlan_ap_authorized": true,
+    "wlan_ssid_enabled": true,
+    "wlan_radio_enabled": true,
+    "wlan_cipher": "tkip",
+    "wlan_psk_ref": "secret:lab-wlan-obsolete",
+    "wlan_ac_vlans": [
+      1
+    ],
+    "wlan_control_up": true,
+    "wlan_ap_uplink_up": true,
+    "wlan_client_ready": true,
+    "wlan_dhcp_server_up": true,
+    "wlan_dhcp_ack_allowed": true,
+    "wlan_service_up": true,
+    "wlan_return_ready": true,
+    "wlan_ap_vlans": [
+      1,
+      180
+    ],
+    "management_configuration": {
+      "AC1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.18.0.1 255.255.255.0\n#",
+      "AP1": "sysname AP1\ncapwap source interface Vlanif1\ninterface GigabitEthernet0/0/0\n port link-type trunk\n port trunk allow-pass vlan 1 180\n#"
+    },
+    "other_experiments": {
+      "AC1": "wlan\n ssid-profile WLAN180\n  ssid Lab-WLAN180\n vap-profile WLAN180\n  service-vlan vlan-id 180\n  forward-mode direct-forward\n security-profile WLAN180\n  authentication wpa2-psk\ninterface GigabitEthernet0/0/2\n description OTHER-LAB-KEEP\n port default vlan 99\n#",
+      "STA1": "SSID=Lab-WLAN180; WPA2-PSK/CCMP only; credential reference=secret:lab-wlan-psk; DHCP client; no plaintext credential.\n#",
+      "Service1": "VLAN180 gateway=192.168.180.1/24; pool WLAN180=192.168.180.100-199/24; DHCP gateway=192.168.180.1; DNS=192.168.180.53; lease=24h; service=192.168.180.10 TCP443.\n#"
+    }
+  },
+  "correct_state": {
+    "wlan_ap_authorized": true,
+    "wlan_ssid_enabled": true,
+    "wlan_radio_enabled": true,
+    "wlan_cipher": "ccmp",
+    "wlan_psk_ref": "secret:lab-wlan-psk",
+    "wlan_ac_vlans": [
+      1,
+      180
+    ]
+  },
+  "configuration_template": "{provenance}\nsysname AC1\nwlan\n AP0 authorized={wlan_ap_authorized}\n SSID Lab-WLAN180 enabled={wlan_ssid_enabled}\n radio0 enabled={wlan_radio_enabled}\n security WPA2-PSK cipher={wlan_cipher}\n psk {wlan_psk_ref}\n service-vlan 180\ninterface GigabitEthernet0/0/1\n port link-type trunk\n allowed-vlans {wlan_ac_vlans}\n# protected management, AP uplink and peer\n{management_configuration}\n# protected SSID, service, station and other labs\n{other_experiments}\nreturn",
+  "commands": [
+    {
+      "command": "display current-configuration",
+      "pattern": "display\\s+current-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "wlan_ap_authorized",
+        "wlan_ssid_enabled",
+        "wlan_radio_enabled",
+        "wlan_cipher",
+        "wlan_psk_ref",
+        "wlan_ac_vlans",
+        "wlan_control_up",
+        "wlan_ap_uplink_up",
+        "wlan_client_ready",
+        "wlan_dhcp_server_up",
+        "wlan_dhcp_ack_allowed",
+        "wlan_service_up",
+        "wlan_return_ready",
+        "wlan_ap_vlans",
+        "management_configuration",
+        "other_experiments"
+      ],
+      "output": "{configuration}"
+    },
+    {
+      "command": "display ap all",
+      "pattern": "display\\s+ap\\s+all",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "wlan_ap_state"
+      ],
+      "output": "{provenance}\nAP1 MAC0200-0000-1801; CAPWAP={wlan_ap_state}"
+    },
+    {
+      "command": "display vap all",
+      "pattern": "display\\s+vap\\s+all",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "wlan_ssid_visible",
+        "wlan_ssid_enabled",
+        "wlan_radio_enabled"
+      ],
+      "output": "{provenance}\nLab-WLAN180 visible={wlan_ssid_visible}; VAP enabled={wlan_ssid_enabled}; radio enabled={wlan_radio_enabled}; service VLAN180 direct forwarding"
+    },
+    {
+      "command": "display station all",
+      "pattern": "display\\s+station\\s+all",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "wlan_association",
+        "wlan_authentication"
+      ],
+      "output": "{provenance}\nSTA1 association={wlan_association}; WPA2-PSK authentication={wlan_authentication}; association alone is not authenticated access"
+    },
+    {
+      "command": "test wlan service",
+      "pattern": "test\\s+wlan\\s+service",
+      "read_only": true,
+      "business_interface": false,
+      "facts": [
+        "wlan_ap_state",
+        "wlan_ssid_visible",
+        "wlan_association",
+        "wlan_authentication",
+        "wlan_vlan_passes",
+        "wlan_address_state",
+        "wlan_lease",
+        "wlan_flow",
+        "wlan_business_available"
+      ],
+      "output": "{provenance}\nAP={wlan_ap_state}; visible={wlan_ssid_visible}; association={wlan_association}; authentication={wlan_authentication}\nVLAN180 through AP and AC={wlan_vlan_passes}; DHCP={wlan_address_state}; lease={wlan_lease}\nHTTPS request and reply={wlan_flow}; business={wlan_business_available}\nExplicit isolated simulation, no wireless frames or cryptographic handshake; a matching secret_ref denotes the same supplied laboratory credential, not measured key authentication. No host networking or eNSP verification."
+    },
+    {
+      "command": "ap-id 0 ap-mac 0200-0000-1801",
+      "pattern": "ap-id\\s+0\\s+ap-mac\\s+0200-0000-1801",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Wlan-Radio0/0/0",
+      "patch": {
+        "wlan_ap_authorized": true
+      },
+      "facts": [
+        "wlan_ap_authorized"
+      ],
+      "output": "{provenance}\n[AC1 fixed WLAN180/AP0/radio0 or declared GE1 view] {command}\nwlan_ap_authorized={wlan_ap_authorized}"
+    },
+    {
+      "command": "undo ssid disable",
+      "pattern": "undo\\s+ssid\\s+disable",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Wlan-Radio0/0/0",
+      "patch": {
+        "wlan_ssid_enabled": true
+      },
+      "facts": [
+        "wlan_ssid_enabled"
+      ],
+      "output": "{provenance}\n[AC1 fixed WLAN180/AP0/radio0 or declared GE1 view] {command}\nwlan_ssid_enabled={wlan_ssid_enabled}"
+    },
+    {
+      "command": "undo radio disable",
+      "pattern": "undo\\s+radio\\s+disable",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Wlan-Radio0/0/0",
+      "patch": {
+        "wlan_radio_enabled": true
+      },
+      "facts": [
+        "wlan_radio_enabled"
+      ],
+      "output": "{provenance}\n[AC1 fixed WLAN180/AP0/radio0 or declared GE1 view] {command}\nwlan_radio_enabled={wlan_radio_enabled}"
+    },
+    {
+      "command": "encryption ccmp",
+      "pattern": "encryption\\s+ccmp",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Wlan-Radio0/0/0",
+      "patch": {
+        "wlan_cipher": "ccmp"
+      },
+      "facts": [
+        "wlan_cipher"
+      ],
+      "output": "{provenance}\n[AC1 fixed WLAN180/AP0/radio0 or declared GE1 view] {command}\nwlan_cipher={wlan_cipher}"
+    },
+    {
+      "command": "psk secret:lab-wlan-psk",
+      "pattern": "psk\\s+secret:lab-wlan-psk",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "Wlan-Radio0/0/0",
+      "patch": {
+        "wlan_psk_ref": "secret:lab-wlan-psk"
+      },
+      "facts": [
+        "wlan_psk_ref"
+      ],
+      "output": "{provenance}\n[AC1 fixed WLAN180/AP0/radio0 or declared GE1 view] {command}\nwlan_psk_ref={wlan_psk_ref}"
+    },
+    {
+      "command": "port trunk allow-pass vlan 180",
+      "pattern": "port\\s+trunk\\s+allow-pass\\s+vlan\\s+180",
+      "read_only": false,
+      "business_interface": true,
+      "interface": "GigabitEthernet0/0/1",
+      "patch": {
+        "wlan_ac_vlans": [
+          1,
+          180
+        ]
+      },
+      "facts": [
+        "wlan_ac_vlans"
+      ],
+      "output": "{provenance}\n[AC1 fixed WLAN180/AP0/radio0 or declared GE1 view] {command}\nwlan_ac_vlans={wlan_ac_vlans}"
+    }
+  ]
+}

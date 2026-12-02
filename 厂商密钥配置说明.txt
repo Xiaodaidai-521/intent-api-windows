@@ -1,0 +1,61 @@
+﻿意图网络智能体 —— 厂商密钥配置说明（怎么改厂商/密钥）
+====================================================
+
+【配置文件在哪】
+和 server.py 在同一个文件夹里的 llm_config.json，
+用记事本打开它，就三项内容：
+
+    {
+      "base_url": "",
+      "model": "",
+      "api_key": ""
+    }
+
+- base_url：厂商的大模型接口地址
+- model：   要调用的模型名
+- api_key： 你在这个厂商申请的密钥
+
+密钥只填在这个文件里，不要发到聊天、群里或截图里。
+
+【各厂商填法示例】（模型名以厂商官网文档的最新名称为准）
+1. DeepSeek（官网）
+   base_url：https://api.deepseek.com/v1
+   model：   deepseek-chat
+   密钥申请：https://platform.deepseek.com 注册后在“API keys”里创建
+
+2. 通义千问（阿里云百炼）
+   base_url：https://dashscope.aliyuncs.com/compatible-mode/v1
+   model：   qwen-plus
+   密钥申请：阿里云百炼控制台开通后创建 API-KEY
+
+3. 智谱 GLM
+   base_url：https://open.bigmodel.cn/api/paas/v4
+   model：   glm-4-plus
+
+4. Moonshot（Kimi）
+   base_url：https://api.moonshot.cn/v1
+   model：   moonshot-v1-8k
+
+5. OpenAI
+   base_url：https://api.openai.com/v1
+   model：   gpt-4o-mini
+
+6. 本地网关（如已部署 CLIProxyAPI）
+   base_url：http://127.0.0.1:8317/v1
+   model：   网关里配置好的模型名
+   api_key： 网关的本地密钥
+
+换厂商时只改这三项，不用改任何代码。
+
+【改完怎么生效】
+1. 保存 llm_config.json（保持 JSON 格式：双引号要用英文引号，
+   每一项之间的逗号别多也别少）。
+2. 关掉「启动.bat」的黑窗口，重新双击启动。
+3. 打开页面，让智能体执行一句目标验证：
+   页面结果里会显示本次使用的引擎和模型名，显示出来即配置成功。
+
+【填错了会怎样】
+- 意图解析会自动回退到规则解析，并在结果里标注 llm_error，
+  实验照样能跑，只是解析不用大模型。
+- 智能体会直接报连接失败：重点检查 base_url 末尾的 /v1 有没有漏、
+  模型名拼写、密钥有没有多空格、账户余额是否充足。

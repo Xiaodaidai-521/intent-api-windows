@@ -1,0 +1,1 @@
+继续意图网络算法第二十四批（B241）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH24-BRIEF.md 执行——普查 `finish_task` 内部成本，与 B221/B231 分摊对照，查收尾与诊断/记步已做工作的重叠，只立「共享只读快照/复用已取证据、不动提交点」的候选；三道研究门与收官全套按简报。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。分项报告 briefs/INTENT-ALGO-B241-REPORT.md，总览 briefs/INTENT-ALGO-BATCH24-REPORT.md，总览末行写「算法第二十四批全部完成」才算完。

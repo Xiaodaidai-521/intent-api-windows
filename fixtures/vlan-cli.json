@@ -1,0 +1,39 @@
+{
+  "scenario": "vlan",
+  "device": "SW1",
+  "interface": "GigabitEthernet0/0/1",
+  "interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/24"],
+  "probe_command": "test vlan forwarding",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制。命令使用声明的接口上下文；帧交付与隔离为模拟状态计算。",
+  "initial_state": {
+    "vlans": [10, 20],
+    "access_mode": "access",
+    "access_vlan": 20,
+    "department20_mode": "access",
+    "department20_vlan": 20,
+    "trunk_mode": "access",
+    "trunk_vlans": [10],
+    "peer_vlans": [10, 20],
+    "peer_trunk_mode": "trunk",
+    "peer_trunk_vlans": [10, 20],
+    "peer_access10_vlan": 10,
+    "peer_access20_vlan": 20,
+    "frame_filter_allows": true,
+    "management_configuration": {"SW1": "interface GigabitEthernet0/0/0\n ip address 192.168.56.11 255.255.255.0\n undo shutdown", "SW2": "interface GigabitEthernet0/0/0\n ip address 192.168.56.12 255.255.255.0\n undo shutdown"},
+    "other_experiments": {"name": "KEEP-UNCHANGED", "configuration": ["vlan 99", "description protected-lab"], "SW1-GE0/0/2": "port link-type access\nport default vlan 20", "SW2": "vlan batch 10 20\ninterface GigabitEthernet0/0/1\n port link-type access\n port default vlan 10\ninterface GigabitEthernet0/0/2\n port link-type access\n port default vlan 20\ninterface GigabitEthernet0/0/24\n port link-type trunk\n port trunk allow-pass vlan 10 20"}
+  },
+  "correct_state": {"vlans": [10, 20], "access_mode": "access", "access_vlan": 10, "trunk_mode": "trunk", "trunk_vlans": [10, 20]},
+  "configuration_template": "# {provenance}\nsysname SW1\nvlan batch {vlans_cli}\ninterface GigabitEthernet0/0/1\n port link-type {access_mode}\n port default vlan {access_vlan}\ninterface GigabitEthernet0/0/2\n port link-type {department20_mode}\n port default vlan {department20_vlan}\ninterface GigabitEthernet0/0/24\n port link-type {trunk_mode}\n port trunk allow-pass vlan {trunk_vlans_cli}\n# peer SW2 VLANs: {peer_vlans}; trunk: {peer_trunk_mode} {peer_trunk_vlans}\n# protected management_configuration: {management_configuration}\n# protected other_experiments: {other_experiments}\nreturn\n",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["vlans", "access_mode", "access_vlan", "department20_mode", "department20_vlan", "trunk_mode", "trunk_vlans", "peer_vlans", "peer_trunk_mode", "peer_trunk_vlans", "peer_access10_vlan", "peer_access20_vlan", "frame_filter_allows", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display vlan", "pattern": "display\\s+vlan", "read_only": true, "business_interface": false, "facts": ["vlans", "access_vlan", "department20_vlan", "peer_vlans"], "output": "{provenance}\nSW1 VLANs: {vlans}; GE0/0/1 PVID: {access_vlan}; GE0/0/2 PVID: {department20_vlan}\nSW2 VLANs: {peer_vlans}\n"},
+    {"command": "display port vlan", "pattern": "display\\s+port\\s+vlan", "read_only": true, "business_interface": false, "facts": ["access_mode", "access_vlan", "department20_mode", "department20_vlan", "trunk_mode", "trunk_vlans", "peer_trunk_mode", "peer_trunk_vlans"], "output": "{provenance}\nSW1 GE0/0/1: {access_mode} VLAN {access_vlan}\nSW1 GE0/0/24: {trunk_mode} VLANs {trunk_vlans}\nSW2 GE0/0/24: {peer_trunk_mode} VLANs {peer_trunk_vlans}\n"},
+    {"command": "test vlan forwarding", "pattern": "test\\s+vlan\\s+forwarding", "read_only": true, "business_interface": false, "facts": ["vlan10_delivered", "vlan20_delivered", "cross_vlan_isolated", "vlan_forwarding_available"], "output": "{provenance}\nPC10-A -> PC10-B frame delivered: {vlan10_delivered}\nPC20-A -> PC20-B frame delivered: {vlan20_delivered}\nPC10-A / PC20-A isolated: {cross_vlan_isolated}\nVLAN forwarding available: {vlan_forwarding_available}\nThis is simulated L2 frame delivery, not ping or real hardware evidence.\n"},
+    {"command": "vlan batch 10 20", "pattern": "vlan\\s+batch\\s+10\\s+20", "read_only": false, "business_interface": false, "patch": {"vlans": [10, 20]}, "facts": ["vlans"], "output": "{provenance}\nSW1 VLANs: {vlans}\n"},
+    {"command": "port link-type access", "pattern": "port\\s+link-type\\s+access", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"access_mode": "access"}, "facts": ["access_mode"], "output": "{provenance}\nSW1 GE0/0/1 mode: {access_mode}\n"},
+    {"command": "port default vlan 10", "pattern": "port\\s+default\\s+vlan\\s+10", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"access_vlan": 10}, "facts": ["access_vlan"], "output": "{provenance}\nSW1 GE0/0/1 PVID: {access_vlan}\n"},
+    {"command": "port default vlan 20", "pattern": "port\\s+default\\s+vlan\\s+20", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"access_vlan": 20}, "facts": ["access_vlan"], "output": "{provenance}\nSW1 GE0/0/1 PVID: {access_vlan}\n"},
+    {"command": "port link-type trunk", "pattern": "port\\s+link-type\\s+trunk", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/24", "patch": {"trunk_mode": "trunk"}, "facts": ["trunk_mode"], "output": "{provenance}\nSW1 GE0/0/24 mode: {trunk_mode}\n"},
+    {"command": "port trunk allow-pass vlan 10 20", "pattern": "port\\s+trunk\\s+allow-pass\\s+vlan\\s+10\\s+20", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/24", "patch": {"trunk_vlans": [10, 20]}, "facts": ["trunk_vlans"], "output": "{provenance}\nSW1 GE0/0/24 allowed VLANs: {trunk_vlans}\n"}
+  ]
+}

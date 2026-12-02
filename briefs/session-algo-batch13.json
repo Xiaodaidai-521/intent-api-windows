@@ -1,0 +1,11 @@
+{
+  "batch": 13,
+  "brief": "briefs/INTENT-ALGO-BATCH13-BRIEF.md",
+  "model": "gpt-6.2-astra",
+  "prompt": "briefs/algo-batch13-prompt.txt",
+  "report": "briefs/INTENT-ALGO-BATCH13-REPORT.md",
+  "sid": "98c8b36d-aba0-4641-bc33-74d8095e6855",
+  "started": "2026-11-28T20:28+08:00",
+  "status": "batch-done",
+  "task": "B131 post-B121 census: find next lever outside frozen face; candidate only if real lever exists, else qualitative close like B111"
+}

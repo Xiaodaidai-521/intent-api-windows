@@ -1,0 +1,9 @@
+你是意图网络智能体的第十轮执行会话。工作目录 ~/workspace/intent-api-windows/。
+
+必读：briefs/INTENT-R10-FAILREG-BRIEF.md（本轮简报，要求以它为准）、项目 README 与 server.py/agent_core.py 的结构、briefs/INTENT-R9-CLARIFY-REPORT.md（上一轮报告，看体例与口径）。
+
+本轮做「失败分类驱动的回归集」（调研清单第 10 条）：按简报把第 1–9 轮真实失败按四类分类法归档成可回放的回归集，驱动脚本放 .state/validate_round10_failreg.py，报告写 briefs/INTENT-R10-FAILREG-REPORT.md，最后一行整行写完成标记「失败分类回归集完成」。
+
+执行口径：思考等级 max；可独立并行的子任务分派子智能体并行做（搜集各轮失败出处、分类标注、回放验证可并行，数量酌情），产出经你核对才入报告。模型只用 AgentRouter 旧 key 的 gpt-6.1-sol（经本机网关 127.0.0.1:8317），撞错等待重试、不许换模型换 key。llm_config.json 绝不动。代码克制四则与测试纪律按简报。开工备份已由主 agent 做好（~/workspace/intent-api-backup-20261124-r9done），你不用再备。
+
+撞到拿不准的口径问题（比如某案例算哪类、是否需要动产品代码），在报告里写清并继续做能做的部分，不要停下等答复；只有简报硬护栏层面的冲突才停。

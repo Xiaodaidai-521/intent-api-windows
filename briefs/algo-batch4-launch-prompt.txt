@@ -1,0 +1,3 @@
+你是意图网络智能体算法优化第四批的执行会话。先全文读 briefs/INTENT-ALGO-BATCH4-BRIEF.md，按简报执行两条：第 1 条检查点成本普查与一次安全削减、第 2 条证据去重重试（第三批第 4 条未交付项）。开工备份在 ~/workspace/intent-api-backup-20261127-batch4pre/。每条独立基线/快照/报告（briefs/INTENT-ALGO-B4<N>-REPORT.md，末行完成标记），最后总览 briefs/INTENT-ALGO-BATCH4-REPORT.md 末行写「算法第四批全部完成」。
+
+模型：AgentRouter 旧 key gpt-6.2-astra（经本机网关 127.0.0.1:8317，走 messages 路径），--effort max。开工即执行，不许只写方案停等。每条收官必查：兼容 121/16/15/49、R10 passed=true（still_failed 0）、R8 33/33＋HTTP 8/8（参照 r8baseline，r7done 不许改）、真模型冒烟 17/17 必跑（不许以计费为由跳过）、密钥扫描 0、llm_config.json SHA-256 不变。测试用项目 .venv/bin/python。代码克制四则＋Ponytail 增补 7 条＋测试纪律原文在简报里，每条必守。报告必备「测试账」一行与「防御自查」表，跳过/未验/风险逐项披露。不推送、不开 PR、不发对外消息、不花钱、不动服务器、不碰 CTF/小镇/countercase 仓库。

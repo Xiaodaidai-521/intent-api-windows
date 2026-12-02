@@ -1,0 +1,5 @@
+继续执行意图网络智能体第十四批（B141 解冻 _checkpoint 写路径）。先读 briefs/INTENT-ALGO-BATCH14-BRIEF.md，按简报执行：先用 B131 同一口径（census.py＋独立分段）复测写段成本结构（临时写、原子替换、建目录逐项给毫秒与占比，分清文件系统固有成本与可省空间）。有真实可省项才立候选并过研究门（等价 93/93、崩溃恢复、交错计时中位不升、收官全套）；没有就定性交付、产品零改动。
+
+解冻范围：只有 _checkpoint 的写段（os.makedirs、写 path + ".tmp"、os.replace 那几行及紧邻同义实现）可改；_checkpoint 其余部分（含 B121 编码段）与其余四函数＋TOOL_DEFS 与批内基线 intent-api-backup-20261128-batch14pre/ 逐字相同；三条硬不变（文件字节逐字节相同、提交次数不减、崩溃恢复语义不变）——临时写＋原子替换正是崩溃语义的载体，半写强杀后最终路径永远是上一份完整提交，这条不许碰。R8 解冻例外常设化：_checkpoint AST 一项按例外单列，专项原件保持 passed=false；真模型冒烟凭据沿用第十二批裁决（briefs/batch12-approval.txt），R8「兼容」口径须在本批新树上重跑出真实 passed=true 的 summary（源码 SHA 与新树一致）仅作启动凭据，不再为此停下等裁决；冒烟仍须实跑 17/17 才算过。
+
+分项报告 briefs/INTENT-ALGO-B141-REPORT.md，总览 briefs/INTENT-ALGO-BATCH14-REPORT.md，末行写「算法第十四批全部完成」才算完。测试纪律与代码克制四则＋Ponytail 增补 7 条见简报，报告必备「防御自查」「测试账」「跳过／未验／风险」。

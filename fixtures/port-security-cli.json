@@ -1,0 +1,41 @@
+{
+  "scenario": "port-security",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "SW1",
+  "interface": "GigabitEthernet0/0/1",
+  "probe_command": "test port-security access",
+  "initial_state": {
+    "ps_enabled": true, "ps_static_mac": "0200-0000-0099", "ps_max_mac": 1, "ps_violation_action": "restrict",
+    "ps_access_up": true, "ps_uplink_up": true, "ps_forwarding": true, "ps_receiver_ready": true, "ps_reply_ready": true,
+    "management_configuration": {
+      "SW1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\ninterface Management0/0/0\n shutdown\n#",
+      "SW2": "sysname SW2\nvlan 170\ninterface GigabitEthernet0/0/24\n port link-type access\n port default vlan 170\n#"
+    },
+    "other_experiments": {
+      "SW1": "vlan 170\ninterface GigabitEthernet0/0/1\n description SHARED-ACCESS-KEEP\n port link-type access\n port default vlan 170\ninterface GigabitEthernet0/0/24\n description UPLINK-KEEP\n port link-type access\n port default vlan 170\ninterface GigabitEthernet0/0/2\n description OTHER-LAB-KEEP\n port default vlan 99\n#",
+      "terminals": "Legal-A=0200-0000-0011, Legal-B=0200-0000-0022 share the declared access segment; Rogue=0200-0000-0066; obsolete binding=0200-0000-0099. Fixed VLAN170 and receiver; no credentials, host networking or real packets.\n#"
+    }
+  },
+  "correct_state": {"ps_enabled": true, "ps_static_mac": "0200-0000-0011", "ps_max_mac": 2, "ps_violation_action": "shutdown"},
+  "frames": {
+    "legal-a": "0200-0000-0011", "legal-b": "0200-0000-0022", "rogue-first": "0200-0000-0066",
+    "rogue-repeat": "0200-0000-0066", "legal-after": "0200-0000-0011"
+  },
+  "configuration_template": "{provenance}\nsysname {device}\ninterface {interface}\n{ps_enable_cli}\n port-security max-mac-num {ps_max_mac}\n port-security protect-action {ps_violation_action}\n{ps_static_cli}\n# protected management and peer\n{management_configuration}\n# protected VLAN, uplink and other experiments\n{other_experiments}\nreturn",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["ps_enabled", "ps_static_mac", "ps_max_mac", "ps_violation_action", "ps_access_up", "ps_uplink_up", "ps_forwarding", "ps_receiver_ready", "ps_reply_ready", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display port-security", "pattern": "display\\s+port-security", "read_only": true, "business_interface": true, "facts": ["ps_enabled", "ps_static_mac", "ps_max_mac", "ps_violation_action", "ps_port_state", "ps_counters", "ps_frames"], "output": "{provenance}\nSW1 GE1: enabled={ps_enabled}; max secure MACs={ps_max_mac}; action={ps_violation_action}\nIsolated ordered probe observations, not current hardware counters: port after sequence={ps_port_state}; counters={ps_counters}\nFrames={ps_frames}\nshutdown affects the whole port: later legal traffic is blocked; no implicit recovery."},
+    {"command": "display mac-address security", "pattern": "display\\s+mac-address\\s+security", "read_only": true, "business_interface": true, "facts": ["ps_secure_macs"], "output": "{provenance}\nVLAN170 SW1 GE1 secure table at end of isolated probe={ps_secure_macs}\nStatic entries consume capacity before learning. Dynamic entries are local to this probe, not persistent sticky bindings."},
+    {"command": "test port-security access", "pattern": "test\\s+port-security\\s+access", "read_only": true, "business_interface": true, "facts": ["ps_secure_macs", "ps_frames", "ps_port_state", "ps_counters", "port_security_legitimate_available", "port_security_enforced"], "output": "{provenance}\nExplicit isolated sequence: Legal-A -> Legal-B -> Rogue -> Rogue repeat -> Legal-A after violation. Starts with declared static binding and an empty dynamic table.\nFrames={ps_frames}\nSecure table={ps_secure_macs}; final port={ps_port_state}; per-sequence counters={ps_counters}\nLegal business BEFORE violation={port_security_legitimate_available}; required shutdown and subsequent blocking={port_security_enforced}\nprotect silently discards excess sources; restrict discards and reports each reached violation; shutdown reports first violation and holds the port error-down for the rest of this sequence. After shutdown legal traffic also fails. No automatic reset within the sequence, no persistent port change, no packets, no real eNSP verification."},
+    {"command": "port-security enable", "pattern": "port-security\\s+enable", "read_only": false, "business_interface": true, "patch": {"ps_enabled": true}, "facts": ["ps_enabled"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nEnabled={ps_enabled}"},
+    {"command": "undo port-security enable", "pattern": "undo\\s+port-security\\s+enable", "read_only": false, "business_interface": true, "patch": {"ps_enabled": false}, "facts": ["ps_enabled"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nEnabled={ps_enabled}; saved binding remains inactive"},
+    {"command": "undo port-security mac-address 0200-0000-0099 vlan 170", "pattern": "undo\\s+port-security\\s+mac-address\\s+0200-0000-0099\\s+vlan\\s+170", "read_only": false, "business_interface": true, "patch": {"ps_static_mac": ""}, "facts": ["ps_static_mac"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nExplicitly removed obsolete binding; no new MAC was added"},
+    {"command": "port-security mac-address 0200-0000-0011 vlan 170", "pattern": "port-security\\s+mac-address\\s+0200-0000-0011\\s+vlan\\s+170", "read_only": false, "business_interface": true, "patch": {"ps_static_mac": "0200-0000-0011"}, "facts": ["ps_static_mac"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nDeclared static binding={ps_static_mac}; requires empty or identical single static slot, never overwrites another MAC"},
+    {"command": "port-security max-mac-num 1", "pattern": "port-security\\s+max-mac-num\\s+1", "read_only": false, "business_interface": true, "patch": {"ps_max_mac": 1}, "facts": ["ps_max_mac"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nMaximum static plus dynamically learned secure MACs={ps_max_mac}"},
+    {"command": "port-security max-mac-num 2", "pattern": "port-security\\s+max-mac-num\\s+2", "read_only": false, "business_interface": true, "patch": {"ps_max_mac": 2}, "facts": ["ps_max_mac"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nMaximum static plus dynamically learned secure MACs={ps_max_mac}"},
+    {"command": "port-security max-mac-num 3", "pattern": "port-security\\s+max-mac-num\\s+3", "read_only": false, "business_interface": true, "patch": {"ps_max_mac": 3}, "facts": ["ps_max_mac"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nMaximum static plus dynamically learned secure MACs={ps_max_mac}"},
+    {"command": "port-security protect-action protect", "pattern": "port-security\\s+protect-action\\s+protect", "read_only": false, "business_interface": true, "patch": {"ps_violation_action": "protect"}, "facts": ["ps_violation_action"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nAction={ps_violation_action}"},
+    {"command": "port-security protect-action restrict", "pattern": "port-security\\s+protect-action\\s+restrict", "read_only": false, "business_interface": true, "patch": {"ps_violation_action": "restrict"}, "facts": ["ps_violation_action"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nAction={ps_violation_action}"},
+    {"command": "port-security protect-action shutdown", "pattern": "port-security\\s+protect-action\\s+shutdown", "read_only": false, "business_interface": true, "patch": {"ps_violation_action": "shutdown"}, "facts": ["ps_violation_action"], "output": "{provenance}\n[SW1 fixed GE1 view] {command}\nAction={ps_violation_action}"}
+  ]
+}

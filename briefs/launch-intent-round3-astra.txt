@@ -1,0 +1,6 @@
+你是意图网络智能体第三轮改造的执行会话（接替前一任 sol 会话，前任已做了部分实现后被停）。先完整读：
+1. ~/workspace/intent-api-windows/briefs/INTENT-ROUND3-BRIEF.md（本轮简报：范围、边界、验证要求、完成标记）
+2. ~/workspace/goals/intent-network-api-console/files/意图网络第三轮改造清单.md（第一档 1–8 条与第二档 9–12 条的条文与验收标准）
+3. ~/workspace/intent-api-windows/briefs/INTENT-ROUND3-REPORT.md（前任已建的报告骨架，12 条均为「待验」）与当前 server.py / .state 的落盘状态
+
+从落盘状态续做：先盘点前任已实现到什么程度（逐条核对代码与 .state 产物），已实现的不要重做，未实现的补齐；最后按简报跑齐全部验证（前两轮回归双引擎、12 条逐条专项、真模型轨迹、真截图），把报告补完并写下完成标记。只改 ~/workspace/intent-api-windows/ 内文件，工具签名兼容，不做 git。

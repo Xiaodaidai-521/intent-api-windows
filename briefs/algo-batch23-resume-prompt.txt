@@ -1,0 +1,1 @@
+继续意图网络算法第二十三批（B231）：按简报 ~/workspace/intent-api-windows/briefs/INTENT-ALGO-BATCH23-BRIEF.md 执行——普查 `record_task_step` 内部成本，与 B221 的 `diagnose_task` 分摊对照，查同一步多次调用的重复工作，只立「共享只读快照/复用已取证据、不动提交点」的候选；三道研究门与收官全套按简报。候选全回归若中断，不得自行补跑，停下报主 agent 等授权。分项报告 briefs/INTENT-ALGO-B231-REPORT.md，总览 briefs/INTENT-ALGO-BATCH23-REPORT.md，总览末行写「算法第二十三批全部完成」才算完。

@@ -1,0 +1,44 @@
+{
+  "scenario": "dhcp",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "R1",
+  "interface": "GigabitEthernet0/0/1",
+  "probe_command": "test dhcp client",
+  "initial_state": {
+    "dhcp_enabled": false, "pool_name": "LAB40", "pool_network": "192.168.50.0/24",
+    "pool_first_host": 100, "pool_last_host": 199, "pool_range_blocked": false,
+    "pool_gateway": "192.168.40.1", "pool_dns": "192.168.40.54", "pool_lease_hours": 24, "dhcp_select": "global",
+    "lan_network": "192.168.40.0/24", "lan_gateway": "192.168.40.1", "dns_server": "192.168.40.53",
+    "client_link_up": true, "dhcp_discover_allowed": true, "dhcp_ack_allowed": true,
+    "gateway_forwarding_allows": true, "dns_service_available": true,
+    "management_configuration": {
+      "R1": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.1 255.255.255.0\n#\ninterface Management0/0/0\n shutdown\n#",
+      "SW1": "sysname SW1\nvlan 40\ninterface GigabitEthernet0/0/1\n port link-type access\n port default vlan 40\ninterface GigabitEthernet0/0/2\n port link-type access\n port default vlan 40\ninterface GigabitEthernet0/0/24\n port link-type access\n port default vlan 40\n#"
+    },
+    "other_experiments": {
+      "R1": "interface GigabitEthernet0/0/2\n description OTHER-LAB-KEEP\n ip address 172.16.99.1 255.255.255.0\n#\nip pool OTHER\n network 172.16.99.0 mask 255.255.255.0\n gateway-list 172.16.99.1\n#\nip route-static 172.16.88.0 255.255.255.0 172.16.99.2\n#",
+      "DNS": "address=192.168.40.53/24\nrecord=lab.example.test A 192.168.40.80\n#"
+    }
+  },
+  "correct_state": {"dhcp_enabled": true, "pool_network": "192.168.40.0/24", "pool_range_blocked": false, "pool_gateway": "192.168.40.1", "pool_dns": "192.168.40.53", "pool_lease_hours": 24, "dhcp_select": "global"},
+  "configuration_template": "{provenance}\n{dhcp_enable_cli}\nip pool {pool_name}\n network {network_cli} mask {mask_cli}\n excluded-ip-address {excluded_low_start} {excluded_low_end}\n excluded-ip-address {excluded_high_start} {excluded_high_end}\n{blocked_range_cli} gateway-list {pool_gateway}\n dns-list {pool_dns}\n lease day {lease_days} hour {lease_hour} minute 0\n#\ninterface {interface}\n ip address {lan_gateway} 255.255.255.0\n {dhcp_select_cli}\n#\n# protected management and peer\n{management_configuration}\n# protected other experiments\n{other_experiments}\nreturn",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["dhcp_enabled", "pool_name", "pool_network", "pool_first_host", "pool_last_host", "pool_range_blocked", "pool_gateway", "pool_dns", "pool_lease_hours", "dhcp_select", "lan_network", "lan_gateway", "dns_server", "client_link_up", "dhcp_discover_allowed", "dhcp_ack_allowed", "gateway_forwarding_allows", "dns_service_available", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display ip pool name LAB40", "pattern": "display\\s+ip\\s+pool\\s+name\\s+LAB40", "read_only": true, "business_interface": false, "facts": ["pool_name", "pool_network", "pool_first_host", "pool_last_host", "pool_range_blocked", "pool_gateway", "pool_dns", "pool_lease_hours"], "output": "{provenance}\nPool {pool_name}: {pool_network}; host range {pool_first_host}..{pool_last_host}; extra exclusion={pool_range_blocked}\nGateway={pool_gateway}; DNS={pool_dns}; lease_hours={pool_lease_hours}"},
+    {"command": "test dhcp client", "pattern": "test\\s+dhcp\\s+client", "read_only": true, "business_interface": true, "facts": ["lease_status", "leased_address", "leased_prefix", "leased_gateway", "leased_dns", "leased_hours", "gateway_reachable", "dns_resolved", "dhcp_service_available"], "output": "{provenance}\nIsolated fresh-client DISCOVER/OFFER/REQUEST/ACK simulation; no persistent lease or host networking changes\nLease={lease_status}; address={leased_address}/{leased_prefix}; gateway={leased_gateway}; DNS={leased_dns}; hours={leased_hours}\nGateway delivery={gateway_reachable}; lab.example.test DNS resolution={dns_resolved}; DHCP service={dhcp_service_available}"},
+    {"command": "dhcp enable", "pattern": "dhcp\\s+enable", "read_only": false, "business_interface": true, "patch": {"dhcp_enabled": true}, "facts": ["dhcp_enabled"], "output": "{provenance}\n[R1] dhcp enable\nDHCP enabled={dhcp_enabled}"},
+    {"command": "undo dhcp enable", "pattern": "undo\\s+dhcp\\s+enable", "read_only": false, "business_interface": true, "patch": {"dhcp_enabled": false}, "facts": ["dhcp_enabled"], "output": "{provenance}\n[R1] undo dhcp enable\nDHCP enabled={dhcp_enabled}"},
+    {"command": "network 192.168.40.0 mask 255.255.255.0", "pattern": "network\\s+192\\.168\\.40\\.0\\s+mask\\s+255\\.255\\.255\\.0", "read_only": false, "business_interface": true, "patch": {"pool_network": "192.168.40.0/24"}, "facts": ["pool_network"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool network={pool_network}"},
+    {"command": "network 192.168.50.0 mask 255.255.255.0", "pattern": "network\\s+192\\.168\\.50\\.0\\s+mask\\s+255\\.255\\.255\\.0", "read_only": false, "business_interface": true, "patch": {"pool_network": "192.168.50.0/24"}, "facts": ["pool_network"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool network={pool_network}"},
+    {"command": "undo excluded-ip-address 192.168.40.100 192.168.40.199", "pattern": "undo\\s+excluded-ip-address\\s+192\\.168\\.40\\.100\\s+192\\.168\\.40\\.199", "read_only": false, "business_interface": true, "patch": {"pool_range_blocked": false}, "facts": ["pool_range_blocked"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nExtra exclusion={pool_range_blocked}"},
+    {"command": "excluded-ip-address 192.168.40.100 192.168.40.199", "pattern": "excluded-ip-address\\s+192\\.168\\.40\\.100\\s+192\\.168\\.40\\.199", "read_only": false, "business_interface": true, "patch": {"pool_range_blocked": true}, "facts": ["pool_range_blocked"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nExtra exclusion={pool_range_blocked}"},
+    {"command": "gateway-list 192.168.40.1", "pattern": "gateway-list\\s+192\\.168\\.40\\.1", "read_only": false, "business_interface": true, "patch": {"pool_gateway": "192.168.40.1"}, "facts": ["pool_gateway"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool gateway={pool_gateway}"},
+    {"command": "gateway-list 192.168.40.254", "pattern": "gateway-list\\s+192\\.168\\.40\\.254", "read_only": false, "business_interface": true, "patch": {"pool_gateway": "192.168.40.254"}, "facts": ["pool_gateway"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool gateway={pool_gateway}"},
+    {"command": "dns-list 192.168.40.53", "pattern": "dns-list\\s+192\\.168\\.40\\.53", "read_only": false, "business_interface": true, "patch": {"pool_dns": "192.168.40.53"}, "facts": ["pool_dns"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool DNS={pool_dns}"},
+    {"command": "dns-list 192.168.40.54", "pattern": "dns-list\\s+192\\.168\\.40\\.54", "read_only": false, "business_interface": true, "patch": {"pool_dns": "192.168.40.54"}, "facts": ["pool_dns"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool DNS={pool_dns}"},
+    {"command": "lease day 1 hour 0 minute 0", "pattern": "lease\\s+day\\s+1\\s+hour\\s+0\\s+minute\\s+0", "read_only": false, "business_interface": true, "patch": {"pool_lease_hours": 24}, "facts": ["pool_lease_hours"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool lease_hours={pool_lease_hours}"},
+    {"command": "lease day 0 hour 1 minute 0", "pattern": "lease\\s+day\\s+0\\s+hour\\s+1\\s+minute\\s+0", "read_only": false, "business_interface": true, "patch": {"pool_lease_hours": 1}, "facts": ["pool_lease_hours"], "output": "{provenance}\n[R1-ip-pool-LAB40] {command}\nPool lease_hours={pool_lease_hours}"},
+    {"command": "dhcp select global", "pattern": "dhcp\\s+select\\s+global", "read_only": false, "business_interface": true, "patch": {"dhcp_select": "global"}, "facts": ["dhcp_select"], "output": "{provenance}\n[R1-GigabitEthernet0/0/1] {command}\nDHCP selection={dhcp_select}"},
+    {"command": "undo dhcp select global", "pattern": "undo\\s+dhcp\\s+select\\s+global", "read_only": false, "business_interface": true, "patch": {"dhcp_select": "none"}, "facts": ["dhcp_select"], "output": "{provenance}\n[R1-GigabitEthernet0/0/1] {command}\nDHCP selection={dhcp_select}"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "round": 10,
+  "module": "失败分类回归集",
+  "sid": "e83b9152-488f-4611-9f36-a25aaf4b30c4",
+  "model": "gpt-6.1-sol",
+  "effort": "max",
+  "context_tokens": 500000,
+  "brief": "briefs/INTENT-R10-FAILREG-BRIEF.md",
+  "report": "briefs/INTENT-R10-FAILREG-REPORT.md",
+  "marker": "失败分类回归集完成",
+  "status": "completed",
+  "started": "2026-11-24 09:00 CST",
+  "backup": "~/workspace/intent-api-backup-20261124-r9done",
+  "verified": "2026-11-24 主 agent 亲验：亲跑驱动 22通过/1仍失败(_checkpoint竞争二次复现)/5仅归档、llm_config 哈希亲算一致"
+}

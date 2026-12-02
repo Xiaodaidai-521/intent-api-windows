@@ -1,0 +1,11 @@
+{
+  "batch": 6,
+  "brief": "briefs/INTENT-ALGO-BATCH6-BRIEF.md",
+  "model": "gpt-6.2-astra",
+  "opened": "2026-11-27 19:5x CST 主 agent 按用户「一直改别停」常设令自开：第五批已亲验通过（B51 等价 93/93、路径差异 0、中位 −4.11%；B52 32 轮未复现；兼容/R8/R10 主 agent 亲跑全绿）后开本批。两条：B61 非冻结面剩余热点普查＋一刀（可定性收口）；B62 全回归 1136 例基线复核（默认只复核不修复）。",
+  "pre_backup": "../intent-api-backup-20261127-batch6pre",
+  "report": "briefs/INTENT-ALGO-BATCH6-REPORT.md",
+  "sid": "6cd4a734-22af-4fbf-9104-faefd8684d01",
+  "status": "verified",
+  "verified": "2026-11-27 20:4x CST 主 agent 亲验通过：三份报告全文已读；第六批产品代码零改动（树与 batch5done/batch61pre/batch62pre 逐文件比对无差异）；B61 普查原始证据候选中位 635.68→656.73 ms（timing_nonincreasing=False）未采用、定性收口正确；B62 全回归 1136/1126/10，10 条失败逐项在 batch41pre 同现、行为内容一致（差异仅运行生成的任务 ID 与时间戳）；主 agent 亲跑兼容 121/16/15/49 passed、R8 33/33＋HTTP 8/8（48/48 200）、R10 passed=true（22/1/0/5，.tmp 案 not_reproduced）；两份冒烟 17/17 且任务 completed；llm_config SHA 80ca5c18… 未变。"
+}

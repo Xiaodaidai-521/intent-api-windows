@@ -1,0 +1,17 @@
+{
+  "batch": "round4-batch4",
+  "brief": "briefs/INTENT-ROUND4-B4-BRIEF.md",
+  "completion_marker": "意图网络第四轮第四批完成",
+  "created": "2026-11-16 12:27 user said next",
+  "effort": "max",
+  "launch_prompt": "briefs/launch-intent-round4-b4.txt",
+  "model": "gpt-6-astra-xc",
+  "pool_note": "2026-11-16 12:29 double probe gpt-6-astra 200/200 (ping 2.8s, medium 13.9s real content); launched immediately; process verified running (comm=claude, cwd=intent-api-windows)",
+  "report": "briefs/INTENT-ROUND4-B4-REPORT.md",
+  "resume_prompt": "briefs/resume-intent-round4-b4.txt",
+  "session_id": "c398069d-3429-4cd7-ba34-dffef7ce2211",
+  "status": "completed-verified-by-main-agent",
+  "launched_at": "2026-11-16 12:30",
+  "route_note": "2026-11-16 17:50 user ordered switch to Xingchi (api.xingchiapi.com) gpt-6-astra via gateway alias gpt-6-astra-xc; gateway probe 200/200 (ping 17.1s, medium 17.4s, 625 chars); resumed by main agent on new route for port-security scene",
+  "completed_note": "2026-11-16 22:56 会话写下完成标记；主 agent 23:3x 亲验通过（自跑三场景评测 341/341、3990/3990，门禁三份 scenario_complete=true，产品配置 SHA 不变，端口安全截图抽看为真）；完成态备份 intent-api-backup-20261116-r4b4done"
+}

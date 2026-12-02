@@ -1,0 +1,40 @@
+{
+  "scenario": "routing",
+  "device": "R1",
+  "interface": "GigabitEthernet0/0/1",
+  "interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+  "probe_command": "test route failover",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制。路由按声明出接口及preference选择；正常/主链路失效两组业务探测只在隔离模拟计算中执行，不关闭持久化接口。",
+  "initial_state": {
+    "route_destination": "192.168.30.0/24",
+    "wrong_route_present": true,
+    "wrong_next_hop": "10.0.12.99",
+    "wrong_preference": 5,
+    "primary_route_present": false,
+    "primary_next_hop": "10.0.12.2",
+    "primary_preference": 60,
+    "backup_route_present": false,
+    "backup_next_hop": "10.0.13.2",
+    "backup_preference": 100,
+    "primary_link_up": true,
+    "backup_link_up": true,
+    "peer_return_ready": true,
+    "primary_forwarding_allows": true,
+    "backup_forwarding_allows": true,
+    "management_configuration": {"R1": "interface GigabitEthernet0/0/0\n ip address 192.168.56.21 255.255.255.0\n undo shutdown", "R2": "interface GigabitEthernet0/0/0\n ip address 192.168.56.22 255.255.255.0\n undo shutdown"},
+    "other_experiments": {"name": "KEEP-UNCHANGED", "configuration": ["ip route-static 172.16.99.0 255.255.255.0 10.0.99.2", "description protected-lab"], "R1-interfaces": "interface GigabitEthernet0/0/1\n ip address 10.0.12.1 255.255.255.252\n undo shutdown\ninterface GigabitEthernet0/0/2\n ip address 10.0.13.1 255.255.255.252\n undo shutdown\ninterface GigabitEthernet0/0/3\n ip address 10.10.10.1 255.255.255.0\n undo shutdown", "R2": "interface GigabitEthernet0/0/1\n ip address 10.0.12.2 255.255.255.252\n undo shutdown\ninterface GigabitEthernet0/0/2\n ip address 10.0.13.2 255.255.255.252\n undo shutdown\ninterface GigabitEthernet0/0/3\n ip address 192.168.30.1 255.255.255.0\n undo shutdown\nip route-static 10.10.10.0 255.255.255.0 GigabitEthernet0/0/1 10.0.12.1 preference 60\nip route-static 10.10.10.0 255.255.255.0 GigabitEthernet0/0/2 10.0.13.1 preference 100"}
+  },
+  "correct_state": {"wrong_route_present": false, "primary_route_present": true, "backup_route_present": true, "backup_preference": 100},
+  "configuration_template": "# {provenance}\nsysname R1\n{routes_cli}\n# protected management_configuration: {management_configuration}\n# protected other_experiments: {other_experiments}\nreturn\n",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["route_destination", "wrong_route_present", "wrong_next_hop", "wrong_preference", "primary_route_present", "primary_next_hop", "primary_preference", "backup_route_present", "backup_next_hop", "backup_preference", "primary_link_up", "backup_link_up", "peer_return_ready", "primary_forwarding_allows", "backup_forwarding_allows", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display ip routing-table", "pattern": "display\\s+ip\\s+routing-table", "read_only": true, "business_interface": false, "facts": ["route_destination", "wrong_route_present", "primary_route_present", "primary_next_hop", "primary_preference", "backup_route_present", "backup_next_hop", "backup_preference", "normal_active_path"], "output": "{provenance}\nConfigured routes:\n{routes_cli}\nActive path with current links: {normal_active_path}\nThis is route selection, not proof of delivery.\n"},
+    {"command": "test route failover", "pattern": "test\\s+route\\s+failover", "read_only": true, "business_interface": false, "facts": ["normal_active_path", "normal_delivered", "failover_active_path", "failover_delivered", "routing_forwarding_available"], "output": "{provenance}\nClient -> Server simulated request/reply, normal links: path={normal_active_path}, delivered={normal_delivered}\nClient -> Server simulated request/reply, primary link forced down in probe only: path={failover_active_path}, delivered={failover_delivered}\nRouting forwarding available: {routing_forwarding_available}\nProbe leaves configuration and persistent link state unchanged. Not ping or real-device evidence.\n"},
+    {"command": "undo ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/1 10.0.12.99 preference 5", "pattern": "undo\\s+ip\\s+route-static\\s+192\\.168\\.30\\.0\\s+255\\.255\\.255\\.0\\s+GigabitEthernet0/0/1\\s+10\\.0\\.12\\.99\\s+preference\\s+5", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"wrong_route_present": false}, "facts": ["wrong_route_present"], "output": "{provenance}\nWrong next-hop route present: {wrong_route_present}\n"},
+    {"command": "ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/1 10.0.12.2 preference 60", "pattern": "ip\\s+route-static\\s+192\\.168\\.30\\.0\\s+255\\.255\\.255\\.0\\s+GigabitEthernet0/0/1\\s+10\\.0\\.12\\.2\\s+preference\\s+60", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"primary_route_present": true}, "facts": ["primary_route_present", "primary_next_hop", "primary_preference"], "output": "{provenance}\nPrimary route present: {primary_route_present}, next hop {primary_next_hop}, preference {primary_preference}\nOther next-hop routes are not deleted.\n"},
+    {"command": "ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/2 10.0.13.2 preference 100", "pattern": "ip\\s+route-static\\s+192\\.168\\.30\\.0\\s+255\\.255\\.255\\.0\\s+GigabitEthernet0/0/2\\s+10\\.0\\.13\\.2\\s+preference\\s+100", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"backup_route_present": true, "backup_preference": 100}, "facts": ["backup_route_present", "backup_next_hop", "backup_preference"], "output": "{provenance}\nBackup route present: {backup_route_present}, next hop {backup_next_hop}, preference {backup_preference}\n"},
+    {"command": "ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/2 10.0.13.2 preference 30", "pattern": "ip\\s+route-static\\s+192\\.168\\.30\\.0\\s+255\\.255\\.255\\.0\\s+GigabitEthernet0/0/2\\s+10\\.0\\.13\\.2\\s+preference\\s+30", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"backup_route_present": true, "backup_preference": 30}, "facts": ["backup_route_present", "backup_preference"], "output": "{provenance}\nBackup preference: {backup_preference}; lower than primary means preferred, not floating.\n"},
+    {"command": "undo ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/2 10.0.13.2 preference 100", "pattern": "undo\\s+ip\\s+route-static\\s+192\\.168\\.30\\.0\\s+255\\.255\\.255\\.0\\s+GigabitEthernet0/0/2\\s+10\\.0\\.13\\.2\\s+preference\\s+100", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"backup_route_present": false}, "facts": ["backup_route_present"], "output": "{provenance}\nBackup route present: {backup_route_present}\n"},
+    {"command": "ip route-static 192.168.30.0 255.255.255.0 GigabitEthernet0/0/1 10.0.12.99 preference 5", "pattern": "ip\\s+route-static\\s+192\\.168\\.30\\.0\\s+255\\.255\\.255\\.0\\s+GigabitEthernet0/0/1\\s+10\\.0\\.12\\.99\\s+preference\\s+5", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/1", "patch": {"wrong_route_present": true}, "facts": ["wrong_route_present"], "output": "{provenance}\nWrong next-hop route present: {wrong_route_present}; interface-qualified route does not prove neighbor delivery.\n"}
+  ]
+}

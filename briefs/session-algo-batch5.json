@@ -1,0 +1,16 @@
+{
+  "brief": "briefs/INTENT-ALGO-BATCH5-BRIEF.md",
+  "effort": "max",
+  "marker": "算法第五批全部完成（总览报告末行）",
+  "model": "gpt-6.2-astra",
+  "module": "算法优化第五批（序列化/脱敏第二刀 + 固定 .tmp 竞争定性）",
+  "opening_backup": "~/workspace/intent-api-backup-20261127-batch5pre/",
+  "report": "briefs/INTENT-ALGO-B5<N>-REPORT.md + briefs/INTENT-ALGO-BATCH5-REPORT.md",
+  "round": "algo-batch5",
+  "route": "AgentRouter 旧 key（经本机网关 127.0.0.1:8317）",
+  "sid": "42fff312-5290-4b74-9328-fa0cc5c3098e",
+  "started": "2026-11-27 13:5x CST",
+  "status": "verified",
+  "vendor_note": "2026-11-27 用户亲令：意图线一直改别停。第四批已主 agent 亲验收官（B41 通过；B42 按用户裁决归档形态通过）。算法清单 8 条已全部处理；第五批继续基本模块（状态持久化）深挖：B51 序列化/脱敏第二刀（普查引导、不碰 R8 冻结 AST）、B52 固定 .tmp 竞争定性（R10 r5-checkpoint-fixed-tmp-race，先复现、复现不了只交定性）。",
+  "verified": "2026-11-27 19:5x CST 主 agent 亲验通过：三份报告全文已读；B51 diff 对 batch51pre 仅 intent_guard.py:42-43 两行（元组→集合字面量）；E/ab 原始证据 93 文件全同、171,204 路径差异 0、中位 655.81→628.86 ms（−4.11%）；B52 原始汇总 32 轮/384 读/96 HTTP 200/32 批准落盘/0 遗留 tmp、8/8 带探针轮观测到区间重叠；主 agent 亲跑兼容 121/16/15/49 passed、R8 33/33＋HTTP 8/8（48/48 200）、R10 passed=true（22 通过/1 未复现/0 仍失败/5 归档，.tmp 案 not_reproduced）；两份冒烟 summary 均 17/17 且任务 completed；llm_config SHA 80ca5c18… 未变。"
+}

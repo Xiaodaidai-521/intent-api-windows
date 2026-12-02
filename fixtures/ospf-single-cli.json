@@ -1,0 +1,41 @@
+{
+  "scenario": "ospf-single",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制",
+  "device": "R2",
+  "interface": "GigabitEthernet0/0/1",
+  "interfaces": ["GigabitEthernet0/0/1", "GigabitEthernet0/0/2"],
+  "probe_command": "test ospf forwarding",
+  "initial_state": {
+    "ospf_router_id": "1.1.1.1", "ospf_ge2_area": 1, "ospf_ge1_network_type": "nbma",
+    "ospf_peer_router_ids": {"R1": "1.1.1.1", "R3": "3.3.3.3"},
+    "ospf_links_up": {"R1-R2": true, "R2-R3": true},
+    "ospf_db_exchange_ready": {"R1-R2": true, "R2-R3": true},
+    "ospf_forwarding_allows": {"R1-R2": true, "R2-R3": true},
+    "ospf_lan_links_up": {"R1": true, "R2": true, "R3": true},
+    "ospf_lan_advertised": {"R1": true, "R2": true, "R3": true},
+    "management_configuration": {
+      "R1": "sysname R1\nospf 1 router-id 1.1.1.1\ninterface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.1 255.255.255.0\ninterface GigabitEthernet0/0/1\n ip address 10.0.12.1 255.255.255.252\n ospf enable 1 area 0\n ospf network-type p2p\n ospf cost 10\ninterface GigabitEthernet0/0/3\n ip address 192.168.10.1 255.255.255.0\n ospf enable 1 area 0\n ospf cost 1\n#",
+      "R2": "interface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.2 255.255.255.0\n#\ninterface Management0/0/0\n shutdown\n#",
+      "R3": "sysname R3\nospf 1 router-id 3.3.3.3\ninterface GigabitEthernet0/0/0\n description MANAGEMENT-KEEP\n ip address 10.255.0.3 255.255.255.0\ninterface GigabitEthernet0/0/1\n ip address 10.0.23.2 255.255.255.252\n ospf enable 1 area 0\n ospf network-type p2p\n ospf cost 10\ninterface GigabitEthernet0/0/3\n ip address 192.168.30.1 255.255.255.0\n ospf enable 1 area 0\n ospf cost 1\n#"
+    },
+    "other_experiments": {
+      "R2": "interface GigabitEthernet0/0/1\n description TO-R1-KEEP\n ip address 10.0.12.2 255.255.255.252\n ospf enable 1 area 0\n ospf cost 10\ninterface GigabitEthernet0/0/2\n description TO-R3-KEEP\n ip address 10.0.23.1 255.255.255.252\n ospf network-type p2p\n ospf cost 10\ninterface GigabitEthernet0/0/3\n description LAN20-KEEP\n ip address 192.168.20.1 255.255.255.0\n ospf enable 1 area 0\n ospf cost 1\ninterface GigabitEthernet0/0/4\n description OTHER-LAB-KEEP\n ip address 172.16.99.1 255.255.255.0\n#",
+      "terminals": "PC1=192.168.10.10/24 gateway=192.168.10.1; PC2=192.168.20.10/24 gateway=192.168.20.1; PC3=192.168.30.10/24 gateway=192.168.30.1; fixed gateways, no host network changes\n#"
+    }
+  },
+  "correct_state": {"ospf_router_id": "2.2.2.2", "ospf_ge2_area": 0, "ospf_ge1_network_type": "p2p"},
+  "configuration_template": "{provenance}\nsysname {device}\nospf 1 router-id {ospf_router_id}\ninterface GigabitEthernet0/0/1\n ospf network-type {ospf_ge1_network_type}\ninterface GigabitEthernet0/0/2\n ospf enable 1 area {ospf_ge2_area}\n#\n# protected management and complete peers\n{management_configuration}\n# protected interface addresses, costs, LANs and other experiments\n{other_experiments}\nreturn",
+  "commands": [
+    {"command": "display current-configuration", "pattern": "display\\s+current-configuration", "read_only": true, "business_interface": false, "facts": ["ospf_router_id", "ospf_ge2_area", "ospf_ge1_network_type", "ospf_peer_router_ids", "ospf_router_ids", "ospf_router_ids_unique", "ospf_interface_areas", "ospf_network_types", "ospf_links_up", "ospf_db_exchange_ready", "ospf_forwarding_allows", "ospf_lan_links_up", "ospf_lan_advertised", "management_configuration", "other_experiments"], "output": "{configuration}"},
+    {"command": "display ospf peer", "pattern": "display\\s+ospf\\s+peer", "read_only": true, "business_interface": true, "facts": ["ospf_router_ids", "ospf_router_ids_unique", "ospf_interface_areas", "ospf_network_types", "ospf_neighbors", "ospf_all_full"], "output": "{provenance}\nProcess=1, target area=0; router IDs={ospf_router_ids}; unique={ospf_router_ids_unique}\nInterface areas={ospf_interface_areas}; network types={ospf_network_types}\nNeighbor states at both ends={ospf_neighbors}; all Full={ospf_all_full}\nControlled NBMA defaults Hello/Dead=30/120 versus fixed p2p=10/40: incompatible timers yield Down. Exchange means database exchange not complete. Full alone is not route or delivery proof."},
+    {"command": "display ospf lsdb", "pattern": "display\\s+ospf\\s+lsdb", "read_only": true, "business_interface": true, "facts": ["ospf_lsdb_router_ids", "ospf_lsdb_prefixes", "ospf_lsdb_synced"], "output": "{provenance}\nArea 0 Router-LSA summary by observer; advertised router IDs={ospf_lsdb_router_ids}\nAdvertised terminal prefixes={ospf_lsdb_prefixes}; same area database synchronized={ospf_lsdb_synced}\nOnly controlled Router-LSA reachability and LAN advertisements; no packet capture, sequence/age or timer measurement."},
+    {"command": "display ip routing-table", "pattern": "display\\s+ip\\s+routing-table", "read_only": true, "business_interface": true, "facts": ["ospf_routes"], "output": "{provenance}\nRemote LAN OSPF entries by router={ospf_routes}\nConnected LANs are omitted from this OSPF-only view. Intra-area cost = 10 per transit hop + destination LAN cost 1. RIB entries alone are not delivery proof."},
+    {"command": "test ospf forwarding", "pattern": "test\\s+ospf\\s+forwarding", "read_only": true, "business_interface": true, "facts": ["ospf_neighbors", "ospf_all_full", "ospf_lsdb_router_ids", "ospf_lsdb_prefixes", "ospf_lsdb_synced", "ospf_routes", "ospf_flows", "ospf_forwarding_available"], "output": "{provenance}\nExplicit isolated calculation: neighbor compatibility -> Full graph -> Router-LSA flooding -> equal-link-cost SPF -> OSPF RIB -> six directed terminal request/reply paths\nNeighbors={ospf_neighbors}\nArea0 router IDs={ospf_lsdb_router_ids}; terminal prefixes={ospf_lsdb_prefixes}; synchronized={ospf_lsdb_synced}\nOSPF RIB={ospf_routes}\nSix terminal flows={ospf_flows}; all delivered={ospf_forwarding_available}\nForwarding requires forward and return routes, both LAN links and each transit data path. No persistent writes, ping substitute, OSPF packets, real-device or convergence-time claim."},
+    {"command": "ospf 1 router-id 2.2.2.2", "pattern": "ospf\\s+1\\s+router-id\\s+2\\.2\\.2\\.2", "read_only": false, "business_interface": true, "patch": {"ospf_router_id": "2.2.2.2"}, "facts": ["ospf_router_id"], "output": "{provenance}\n[R2 fixed system view / process 1] {command}\nRouter ID={ospf_router_id}; controlled state applies immediately, no real process restart claim"},
+    {"command": "ospf 1 router-id 1.1.1.1", "pattern": "ospf\\s+1\\s+router-id\\s+1\\.1\\.1\\.1", "read_only": false, "business_interface": true, "patch": {"ospf_router_id": "1.1.1.1"}, "facts": ["ospf_router_id"], "output": "{provenance}\n[R2 fixed system view / process 1] {command}\nRouter ID={ospf_router_id}"},
+    {"command": "ospf enable 1 area 0", "pattern": "ospf\\s+enable\\s+1\\s+area\\s+0", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"ospf_ge2_area": 0}, "facts": ["ospf_ge2_area"], "output": "{provenance}\n[R2-GigabitEthernet0/0/2] {command}\nControlled membership replacement: process 1 area={ospf_ge2_area}; no arbitrary VRP interpreter"},
+    {"command": "ospf enable 1 area 1", "pattern": "ospf\\s+enable\\s+1\\s+area\\s+1", "read_only": false, "business_interface": true, "interface": "GigabitEthernet0/0/2", "patch": {"ospf_ge2_area": 1}, "facts": ["ospf_ge2_area"], "output": "{provenance}\n[R2-GigabitEthernet0/0/2] {command}\nArea={ospf_ge2_area}"},
+    {"command": "ospf network-type p2p", "pattern": "ospf\\s+network-type\\s+p2p", "read_only": false, "business_interface": true, "patch": {"ospf_ge1_network_type": "p2p"}, "facts": ["ospf_ge1_network_type"], "output": "{provenance}\n[R2-GigabitEthernet0/0/1] {command}\nNetwork type={ospf_ge1_network_type}; fixture defaults Hello/Dead=10/40"},
+    {"command": "ospf network-type nbma", "pattern": "ospf\\s+network-type\\s+nbma", "read_only": false, "business_interface": true, "patch": {"ospf_ge1_network_type": "nbma"}, "facts": ["ospf_ge1_network_type"], "output": "{provenance}\n[R2-GigabitEthernet0/0/1] {command}\nNetwork type={ospf_ge1_network_type}; fixture defaults Hello/Dead=30/120"}
+  ]
+}

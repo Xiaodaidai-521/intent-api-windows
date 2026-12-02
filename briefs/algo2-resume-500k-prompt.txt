@@ -1,0 +1,1 @@
+主 agent 按用户令以 500k 上下文窗口重启本会话续跑（CLAUDE_CODE_MAX_CONTEXT_TOKENS=500000），执行模型仍为 AgentRouter 旧 key gpt-6.2-astra。继续执行 briefs/INTENT-ALGO2-BRIEF.md 的全部任务，从断点接着做，不要重头再来：先核对已量好的基线、已改的代码与留证文件再继续。其余口径全部不变（llm_config 不动、PERSIST_LOCK 与第 1 条不回退、R10 不改、测试用 .venv、收官报告 briefs/INTENT-ALGO2-REPORT.md 末行标记「派生值缓存完成」，报告注明本轮先 sol 后按用户令换 astra、并以 500k 窗口重启续跑）。

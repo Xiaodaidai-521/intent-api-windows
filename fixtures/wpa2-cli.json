@@ -1,0 +1,186 @@
+{
+  "scenario": "wpa2",
+  "device": "AP1",
+  "interface": "GigabitEthernet0/0/1",
+  "provenance": "模拟：人工编写的受控实验 CLI transcript，非 eNSP 真机录制或真实设备采集。WPA2-Enterprise/PSK 凭据就绪为教学模型，不代表真实 RADIUS 配置。",
+  "initial_state": {
+    "interface_up": true,
+    "vlan_match": true,
+    "acl_allows_tcp": true,
+    "ssid": "",
+    "authentication": "wpa2-enterprise",
+    "encryption": "ccmp",
+    "secret_ref": "secret:lab-wpa2-psk",
+    "credential_ready": false,
+    "management_configuration": {"interface": "GigabitEthernet0/0/0", "address": "192.168.56.3/24", "enabled": true},
+    "other_experiments": {"name": "KEEP-UNCHANGED", "configuration": ["ssid protected-lab", "vlan 99"]}
+  },
+  "correct_state": {
+    "interface_up": true,
+    "vlan_match": true,
+    "acl_allows_tcp": true,
+    "ssid": "Lab-WPA2-Enterprise",
+    "authentication": "wpa2-enterprise",
+    "encryption": "ccmp",
+    "secret_ref": "secret:lab-wpa2-psk",
+    "credential_ready": true
+  },
+  "configuration_template": "# {provenance}\nsysname {device}\n#\ninterface {interface}\n {shutdown_command}\n port default vlan {vlan_id}\n {acl_command}\n ssid {ssid_cli}\n security-policy {security_policy}\n encryption {encryption}\n {credential_command}\n#\n# protected management_configuration: {management_configuration}\n# protected other_experiments: {other_experiments}\nreturn\n",
+  "commands": [
+    {
+      "command": "display current-configuration",
+      "pattern": "display\\s+current-configuration",
+      "read_only": true,
+      "business_interface": false,
+      "facts": ["interface_up", "vlan_match", "acl_allows_tcp", "ssid", "authentication", "encryption", "secret_ref", "credential_ready", "management_configuration", "other_experiments"],
+      "output": "{configuration}"
+    },
+    {
+      "command": "display interface GigabitEthernet0/0/1",
+      "pattern": "display\\s+interface\\s+GigabitEthernet0/0/1",
+      "read_only": true,
+      "business_interface": true,
+      "facts": ["interface_up"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n"
+    },
+    {
+      "command": "display vlan",
+      "pattern": "display\\s+vlan",
+      "read_only": true,
+      "business_interface": false,
+      "facts": ["vlan_match", "vlan_id"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} default VLAN : {vlan_id}\n"
+    },
+    {
+      "command": "display acl all",
+      "pattern": "display\\s+acl\\s+all",
+      "read_only": true,
+      "business_interface": false,
+      "facts": ["acl_allows_tcp"],
+      "output": "{provenance}\n<{device}>{command}\nBusiness TCP ACL : {acl_disposition}\n"
+    },
+    {
+      "command": "ping 192.168.10.253",
+      "pattern": "ping\\s+192\\.168\\.10\\.253",
+      "read_only": true,
+      "business_interface": true,
+      "facts": ["icmp_reachable"],
+      "output": "{provenance}\n<{device}>{command}\nICMP 192.168.10.253 reachable : {icmp_reachable}\nObservation is ICMP only, NOT proof of TCP or WLAN authentication.\n"
+    },
+    {
+      "command": "test wlan authentication",
+      "pattern": "test\\s+wlan\\s+authentication",
+      "read_only": true,
+      "business_interface": true,
+      "facts": ["interface_up", "vlan_match", "ssid", "authentication", "encryption", "credential_ready", "authentication_available"],
+      "output": "{provenance}\n<{device}>{command}\nSSID : {ssid}\nAuthentication : {authentication}\nEncryption : {encryption}\nCredential ready : {credential_ready}\nWLAN authentication available : {authentication_available}\n"
+    },
+    {
+      "command": "undo shutdown",
+      "pattern": "undo\\s+shutdown",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"interface_up": true},
+      "facts": ["interface_up"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n"
+    },
+    {
+      "command": "shutdown",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"interface_up": false},
+      "facts": ["interface_up"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} current state : {interface_state}\n"
+    },
+    {
+      "command": "port default vlan 10",
+      "pattern": "port\\s+default\\s+vlan\\s+10",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"vlan_match": true},
+      "facts": ["vlan_match"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} default VLAN : {vlan_id}\n"
+    },
+    {
+      "command": "port default vlan 20",
+      "pattern": "port\\s+default\\s+vlan\\s+20",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"vlan_match": false},
+      "facts": ["vlan_match"],
+      "output": "{provenance}\n<{device}>{command}\n{interface} default VLAN : {vlan_id}\n"
+    },
+    {
+      "command": "acl permit tcp",
+      "pattern": "acl\\s+permit\\s+tcp",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"acl_allows_tcp": true},
+      "facts": ["acl_allows_tcp"],
+      "output": "{provenance}\n<{device}>{command}\nBusiness TCP ACL : {acl_disposition}\n"
+    },
+    {
+      "command": "acl deny tcp",
+      "pattern": "acl\\s+deny\\s+tcp",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"acl_allows_tcp": false},
+      "facts": ["acl_allows_tcp"],
+      "output": "{provenance}\n<{device}>{command}\nBusiness TCP ACL : {acl_disposition}\n"
+    },
+    {
+      "command": "ssid Lab-WPA2-Enterprise",
+      "pattern": "ssid\\s+Lab-WPA2-Enterprise",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"ssid": "Lab-WPA2-Enterprise"},
+      "facts": ["ssid"],
+      "output": "{provenance}\n<{device}>{command}\nSSID : {ssid}\n"
+    },
+    {
+      "command": "security-policy wpa2",
+      "pattern": "security-policy\\s+wpa2",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"authentication": "wpa2-enterprise"},
+      "facts": ["authentication"],
+      "output": "{provenance}\n<{device}>{command}\nAuthentication : {authentication}\n"
+    },
+    {
+      "command": "security-policy wpa2-psk",
+      "pattern": "security-policy\\s+wpa2-psk",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"authentication": "wpa2-psk"},
+      "facts": ["authentication"],
+      "output": "{provenance}\n<{device}>{command}\nAuthentication : {authentication}\n"
+    },
+    {
+      "command": "security-policy open",
+      "pattern": "security-policy\\s+open",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"authentication": "open", "encryption": "none"},
+      "facts": ["authentication", "encryption"],
+      "output": "{provenance}\n<{device}>{command}\nAuthentication : {authentication}\nEncryption : {encryption}\n"
+    },
+    {
+      "command": "encryption ccmp",
+      "pattern": "encryption\\s+ccmp",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"encryption": "ccmp"},
+      "facts": ["encryption"],
+      "output": "{provenance}\n<{device}>{command}\nEncryption : {encryption}\n"
+    },
+    {
+      "command": "psk secret:lab-wpa2-psk",
+      "pattern": "psk\\s+secret:lab-wpa2-psk",
+      "read_only": false,
+      "business_interface": true,
+      "patch": {"secret_ref": "secret:lab-wpa2-psk", "credential_ready": true},
+      "facts": ["secret_ref", "credential_ready"],
+      "output": "{provenance}\n<{device}>{command}\nCredential reference : {secret_ref}\nCredential ready : {credential_ready}\n"
+    }
+  ]
+}

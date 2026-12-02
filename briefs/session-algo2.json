@@ -1,0 +1,16 @@
+{
+  "brief": "briefs/INTENT-ALGO2-BRIEF.md",
+  "effort": "max",
+  "marker": "派生值缓存完成",
+  "model": "gpt-6.2-astra",
+  "module": "算法优化第 2 条：lab 派生值缓存（ALGO-RESEARCH 清单第 2 条 / H2+H3）",
+  "opening_backup": "~/workspace/intent-api-backup-20261126-algo2pre（与开工树 lab_backend.py、server.py、llm_config.json SHA 一致，2026-11-26 19:15 主 agent 亲核）",
+  "report": "briefs/INTENT-ALGO2-REPORT.md",
+  "round": "algo2",
+  "route": "AgentRouter 旧 key（经本机网关 127.0.0.1:8317）",
+  "sid": "e562aa8e-2d5e-4b16-9e30-da962b9de618",
+  "started": "2026-11-26 19:16 CST",
+  "status": "verified",
+  "vendor_note": "2026-11-26 19:11 用户令「用旧key开始意图网络的任务」。旧 key 的 gpt-6.2-sol（gpt-6.1-sol 别名已按用户令下线）：开工前主 agent 亲验——旧 key 直连 /v1/responses 200（3.9s）；经网关 Claude Code 实际走的 /v1/messages 双探针 200（3.6s/3.5s）。 2026-11-26 19:22 用户先令「跑完用astra」、随即改令「直接换astra」：主 agent 19:23 停 sol 进程（pid 19896）、同 sid 以 --model gpt-6.2-astra --resume 续跑（pid 21837，jsonl 在写）；换前已探网关 /messages gpt-6.2-astra 双探针 200（3.8s/17.7s）。 2026-11-26 19:26 用户令带 500k 重启续跑：停 pid 21837，同 sid 以 CLAUDE_CODE_MAX_CONTEXT_TOKENS=500000 --resume 续跑（pid 22344，已验进程 env 带该变量、jsonl 在写）；此前窗口为默认 200k、已用约 137k。",
+  "verified_note": "2026-11-26 21:0x 主 agent 亲验通过：diff 仅 lab_backend.py 167 行（_LabState 追踪字典/列表＋版本缓存＋relay 常驻直算），写路径逐条核对（setter/update/__setitem__/inject_faults/clarify 外部写均经追踪结构递增版本，_values 调用方无人改返回值）；亲写探针：同版本连调 5 次实算 2（campus+relay）、改一字段必重算、execute 两次共享缓存 0 新增；快照 before/after 逐字节同 SHA 1b2aaa57；亲跑兼容 121/16/15/49 passed、R7 passed、R10 passed=true；llm_config 与 server.py SHA 与开工一致；真模型证据核对（astra/旧 key/9-9 全 200）。计时中位 681.230→643.548 ms（-5.53%）为执行方实测、机制经亲验属实，未逐 journal 复算。备份 intent-api-backup-20261126-algo2done。"
+}

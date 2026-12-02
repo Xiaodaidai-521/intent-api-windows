@@ -1,0 +1,43 @@
+{
+  "batch": 8,
+  "brief": "briefs/INTENT-ALGO-BATCH8-BRIEF.md",
+  "completion_marker": "算法第八批全部完成",
+  "model": "gpt-6.2-astra",
+  "note": "一键回归入口修复批（单条 B81）：run_round5_regressions.py 在 validate_round2 阶段 diagnosis-completes 抛 KeyError: 'complete'，主 agent 已双树（现树＋batch7pre）复现、属批前既有。先定根因（产品 bug 最小修／期望冲突只改期望并披露／驱动缺陷只改驱动、不许吞错变绿、须留反例）；根因落冻结五函数或 TOOL_DEFS 的停下只交根因报告。验收：一键入口全程跑通退出码 0＋全回归 1136/1136 不回退＋其余收官必查全套。",
+  "pre_backup": "~/workspace/intent-api-backup-20261128-batch8pre/",
+  "report": "briefs/INTENT-ALGO-BATCH8-REPORT.md",
+  "sid": "bd74ba02-87a7-4512-b6aa-de1c5c22f0a2",
+  "started": "2026-11-28 00:5x CST",
+  "status": "verified",
+  "user_ruling": "2026-11-28 00:38 用户点选「现在就开 R43 和意图第八批」；第八批事项为第七批亲验时发现的批前既有缺口（R5 一键入口 wrapper），按「一直改别停」口径自开。",
+  "verified": {
+    "by": "main-agent",
+    "at": "2026-11-28 ~01:5x CST",
+    "one_click": {
+      "exit": 0,
+      "seconds": 426.998,
+      "cases": "1136/1136",
+      "checks": "15630/15630",
+      "false_completions": 0,
+      "evidence": ".state/round5-regressions-smolagents-1795800659902892542/summary.json"
+    },
+    "diff": "product 0 changes; only 3 drivers changed (run_round5_regressions.py, validate_round2.py, validate_state_machine.py); frozen five AST identical; TOOL_DEFS unchanged (server.py byte-identical)",
+    "gates": {
+      "compat": "121/16/15/49 passed",
+      "r8": "33/33 + HTTP 8/8 (48/48 200)",
+      "r10": "passed=true, 22/1/0/5"
+    },
+    "counterexample": "check_incomplete.py self-run: diagnosis-completes red, 1/2 complete",
+    "smoke": {
+      "evidence": ".state/algo2-real-1795801190741399452",
+      "checks": "17/17",
+      "model_calls": 10,
+      "http_200": 10,
+      "retries": 0,
+      "task": "completed"
+    },
+    "llm_config_sha": "80ca5c188eb81cf0b79a0d2a8e0e6495c0071ff433ab7cd71664ec55f2007bb7 (unchanged)",
+    "classification": "driver/expectation fix, not product change; the 3 unannotated replays now assert stopped per R5-B2/R3/B71 rulings; diagnosis-completes assertion strengthened (ok + complete is True + verified + next None); restore fixture asserts branch sequences",
+    "backup": "~/workspace/intent-api-backup-20261128-batch8done/ (copying at record time)"
+  }
+}

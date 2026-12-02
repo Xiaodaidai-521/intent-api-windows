@@ -1,0 +1,17 @@
+你负责意图网络智能体第十一轮小模块「窄动作 + 重试上限 + 逐个启用」的实施。工作目录就是当前目录（项目根）。
+
+先完整读三份材料再动手：
+1. 本轮简报 briefs/INTENT-R11-RETRY-BRIEF.md（任务、护栏、验收、交付格式全在里面，以它为准）
+2. 项目 README.md（架构与既有口径）
+3. 调研报告 ~/workspace/research_notes/intent-network-landscape-2026-update-20261117-0003/report.md 的可迁移清单第 8 条原文
+
+开工第一步：核对当前树 8 个产品文件（server.py、agent_core.py、lab_backend.py、intent_guard.py、intent_clarify.py、index.html、llm_config.json、scenario_templates.json）与 ~/workspace/intent-api-backup-20261125-bugfix/ 逐个 SHA 一致，不一致先停下在报告里写明。
+
+执行要点（简报细则优先，这里只钉死最容易跑偏的）：
+- 模型只用 AgentRouter 旧 key 的 gpt-6.1-sol（经本机网关），撞 503/429 等待重试，绝不自行换模型换 key。
+- 测试驱动必须用项目 .venv/bin/python 跑（系统 python3 缺 smolagents 会触发引擎回退假失败）。
+- llm_config.json 绝不动；今晨的 PERSIST_LOCK 检查点修复不得回退；第十轮回归集与驱动不得改。
+- 只给目标与验收，实现方法你自己定；但代码克制四则（防过度防御、入口单次校验、拒绝提前抽象、控制复杂度）是硬约束，本轮是策略小模块，不许重构无关代码。
+- 可独立并行的子任务分派子智能体（主会话外最多 4 个，思考等级 max），产出经你核对后才算数。
+- 同一失败最多修 2 次，还不过就停下、把根因写进报告，不许改期望凑绿、不许删用例。
+- 完成后按简报「交付」节写报告 briefs/INTENT-R11-RETRY-REPORT.md，最后一行整行写完成标记「窄动作重试上限完成」。跑不完或跑不过就不要写标记，把卡点写清。

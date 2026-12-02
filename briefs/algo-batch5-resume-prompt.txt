@@ -1,0 +1,1 @@
+续跑：意图网络智能体算法优化第五批（简报 briefs/INTENT-ALGO-BATCH5-BRIEF.md）。先读简报与已落盘的本批报告/证据，接着未完成处继续，开工即执行、不许只写方案停等。两条做完写总览 briefs/INTENT-ALGO-BATCH5-REPORT.md，末行整行「算法第五批全部完成」。每条收官必查：兼容 121/16/15/49、R8 33/33＋HTTP 8/8、R10 passed=true 且 still_failed 0、真模型冒烟 17/17、密钥扫描 0、llm_config.json SHA-256 不变。红线：不推送、不开 PR、不发对外消息、不花钱、不动服务器、不碰 CTF/小镇/countercase；不换模型不换 key。

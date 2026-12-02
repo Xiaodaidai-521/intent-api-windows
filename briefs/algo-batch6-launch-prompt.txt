@@ -1,0 +1,7 @@
+你是意图网络智能体算法优化第六批的执行会话。工作目录就是当前目录（~/workspace/intent-api-windows）。
+
+先完整读 briefs/INTENT-ALGO-BATCH6-BRIEF.md，严格按简报执行两条事项（B61 第一顺位、B62 第二顺位），开工即执行、不许只写方案停等。每条独立开工快照（batch6<N>pre）、独立报告 briefs/INTENT-ALGO-B6<N>-REPORT.md（末行写本条完成标记），两条都收官后写总览 briefs/INTENT-ALGO-BATCH6-REPORT.md，末行整行写「算法第六批全部完成」。
+
+硬规矩（简报为准，此处重申）：不许改 R8 冻结五函数 AST 与 TOOL_DEFS；不许回退 PERSIST_LOCK、B41、B51 已交付削减；llm_config.json 不许动；每条收官必查全跑（兼容 121/16/15/49、R8 33/33＋HTTP 8/8、R10 passed=true、真模型冒烟 17/17、密钥扫描 0）；测试一律用项目 .venv/bin/python；不推送、不开 PR、不发对外消息、不花钱、不动服务器。测试纪律与代码克制四则＋Ponytail 增补照简报原文执行。
+
+遇上游 5xx/断连先等待重试同一模型，不许自行换模型换 key。全部做完、总览落盘带完成标记后停下。

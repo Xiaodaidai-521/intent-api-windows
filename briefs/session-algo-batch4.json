@@ -1,0 +1,17 @@
+{
+  "brief": "briefs/INTENT-ALGO-BATCH4-BRIEF.md",
+  "effort": "max",
+  "marker": "算法第四批全部完成（总览报告末行）",
+  "model": "gpt-6.2-astra",
+  "module": "算法优化第四批（检查点成本 + 证据去重重试）",
+  "opening_backup": "~/workspace/intent-api-backup-20261127-batch4pre/",
+  "report": "briefs/INTENT-ALGO-B4<N>-REPORT.md + briefs/INTENT-ALGO-BATCH4-REPORT.md",
+  "round": "algo-batch4",
+  "route": "AgentRouter 旧 key（经本机网关 127.0.0.1:8317）",
+  "scope_decision": "2026-11-27 13:09 用户裁决 B42 范围：只做已结束教学任务的去重归档，原件不动、不改在线证明引用，第四批按 2/2 关。主 agent 已写 briefs/algo-batch4-scope-decision-prompt.txt 并于 13:10 同 sid 续跑收官，等总览报告落标记后主 agent 亲验 B41+B42 并自开第五批。",
+  "sid": "99f2fb2c-fd06-4850-8835-091c1d7e8d23",
+  "started": "2026-11-27 10:49 CST",
+  "status": "verified",
+  "vendor_note": "2026-11-27 用户亲令：意图线一直改别停。第三批亲验结论：B31/B32/B33 通过、B34 未交付已回滚。第四批第 1 条为第二批诊断的检查点成本热点（79.36%）；第 2 条为证据去重重试，须先验证冒烟稳定性。",
+  "verified": "2026-11-27 13:5x 主 agent 亲验：B41 通过——产品 diff 仅 intent_guard.py 一行（无命中跳过排序）；亲跑 compare 等价 93 文件/87 提交/171,204 路径差异 0，计时中位 609.39→546.55 ms 不升（执行方口径 799.76→679.18、−15.08%）；亲跑 census 脱敏 24.33%＋序列化 35.83% 与执行方 53.13% 同结论。B42 按用户裁决通过——仅新增离线脚本 archive_task_evidence.py（stdlib、无运行时导入），server.py 与 35 基线文件未变；亲跑归档输出与交付逐字节同（SHA 153db5c7…），38→12 份、15,708→4,943 B，原件 SHA 前后同，隔离字段引用差异 0/账本同步 0。全局亲跑：兼容 121/16/15/49、R8 33/33＋HTTP 8/8（48/48 200）、R10 passed=true（22/5/1、still_failed 0）、新跑真模型冒烟 17/17（10 次 HTTP 200，.state/algo2-real-1795758365142541721）、llm_config SHA 不变、两轮全树扫描 0 命中（110,066/111,225 文件）。"
+}
